@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 let mainWindow;
+let companionWindow;
 const PRODUCT_DIR = 'SU35 Client';
 const LEGACY_USER_DATA = app.getPath('userData');
 const PRODUCT_DATA_ROOT = path.join(app.getPath('appData'), PRODUCT_DIR);
@@ -141,6 +142,21 @@ function listModsFor(id) {
       return { fileName, storedName: entry.name, enabled: !disabled, size: stat.size, compatibility: 'Не проверена', reason: 'Автоматическая проверка совместимости пока не подключена.' };
     })
     .sort((a, b) => a.fileName.localeCompare(b.fileName));
+}
+
+
+function createCompanionWindow() {
+  if (companionWindow && !companionWindow.isDestroyed()) {
+    companionWindow.show(); companionWindow.focus(); return companionWindow;
+  }
+  companionWindow = new BrowserWindow({
+    width: 920, height: 680, minWidth: 720, minHeight: 520,
+    title: 'SU35 Companion', backgroundColor: '#08090b', autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  companionWindow.loadFile(path.join(__dirname, 'companion.html'));
+  companionWindow.on('closed', () => { companionWindow = null; });
+  return companionWindow;
 }
 
 function createWindow() {
@@ -601,6 +617,7 @@ handle('game:launch-build', async (buildId) => {
     throw new Error('Minecraft не смог запуститься. ' + javaHint + (details ? '\n\nДиагностика:\n' + details : ' Подробности записаны в minecraft-launcher.log.'));
   }
   runningGames.set(child.pid, { pid: child.pid, build: build.name, startedAt: Date.now() });
+  createCompanionWindow();
   child.once('close', () => runningGames.delete(child.pid));
   child.once('error', () => runningGames.delete(child.pid));
   const closedText = autoCloseResult.closed.length
@@ -1058,4 +1075,28 @@ handle('skin:launch-tlauncher', async () => {
   const error = await shell.openPath(executable);
   if (error) throw new Error(error);
   return { opened: true, message: 'TLauncher открыт. Войди в свой аккаунт и запускай версию с отметкой TL.' };
+});
+
+handle('companion:open', () => { createCompanionWindow(); return { opened: true }; });
+handle('companion:data', () => {
+  const state = readState(), build = selectedBuild(state);
+  const root = build ? instancePath(build.id) : paths().root;
+  const screenshotsDir = path.join(root, 'screenshots');
+  fs.mkdirSync(screenshotsDir, { recursive: true });
+  const screenshots = fs.readdirSync(screenshotsDir, { withFileTypes: true })
+    .filter(entry => entry.isFile() && /\.(png|jpe?g)$/i.test(entry.name))
+    .map(entry => { const full = path.join(screenshotsDir, entry.name), stat = fs.statSync(full); return { name: entry.name, path: full, size: stat.size, modifiedAt: stat.mtime.toISOString() }; })
+    .sort((a,b) => b.modifiedAt.localeCompare(a.modifiedAt)).slice(0, 60);
+  const logs = ['minecraft-game.log','minecraft-launcher.log'].map(name => {
+    const file = path.join(paths().logs, name); let content = '';
+    try { const stat = fs.statSync(file), fd = fs.openSync(file,'r'), length = Math.min(stat.size,160000), buffer = Buffer.alloc(length); fs.readSync(fd,buffer,0,length,Math.max(0,stat.size-length)); fs.closeSync(fd); content = buffer.toString('utf8'); } catch {}
+    return { name, content };
+  });
+  return { build: build ? { name:build.name, version:build.version, loader:build.loader } : null, running:[...runningGames.values()], screenshots, screenshotsDir, logsDir:paths().logs, logs };
+});
+handle('companion:open-folder', async folder => {
+  const state = readState(), build = selectedBuild(state);
+  const allowed = { screenshots:path.join(instancePath(build.id),'screenshots'), logs:paths().logs, instance:instancePath(build.id) };
+  const target = allowed[folder]; if (!target) throw new Error('Неизвестная папка Companion.');
+  fs.mkdirSync(target,{recursive:true}); const error = await shell.openPath(target); if (error) throw new Error(error); return true;
 });
