@@ -33,6 +33,24 @@
     "Каталог и аккаунт TLauncher": "TLauncher kataloğu ve hesabı",
     "Открыть TLauncher": "TLauncher'ı aç",
     "Как установить скин": "Kostüm nasıl yüklenir",
-    "Как это работает": "Nasıl çalışır"
+    "Как это работает": "Nasıl çalışır",
+    "Музыка": "Müzik",
+    "Твоя музыка": "Müziğin",
+    "Найти музыку": "Müzik ara",
+    "Спокойная музыка Minecraft": "Sakin Minecraft müziği",
+    "Найти C418 и атмосферные саундтреки": "C418 ve ambiyans müziklerini bul",
+    "Добавить аудиофайл": "Ses dosyası ekle",
+    "Мои треки": "Parçalarım",
+    "ТВОЯ КОЛЛЕКЦИЯ": "KOLEKSİYONUN",
+    "Из интернета": "İnternetten",
+    "Каталоги скинов": "Kostüm katalogları",
+    "Добавить скин": "Kostüm ekle",
+    "Найти": "Ara",
+    "Открыть каталог ↗": "Kataloğu aç ↗",
+    "Твоя коллекция": "Koleksiyonun",
+    "Храни свои скины в SU35, выбирай любимый и открывай каталоги сообщества.": "Kostümlerini SU35'te sakla, favorini seç ve topluluk kataloglarına göz at.",
+    "Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. SU35 пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.": "TL kostümü için TLauncher girişi ve TL işaretli oyun sürümü gerekir. SU35 şu anda yerel giriş kullanır.",
+    "Встроенный плеер воспроизводит добавленные тобой аудиофайлы. Музыка из онлайн-сервисов открывается на их официальных страницах.": "Yerleşik oynatıcı eklediğin ses dosyalarını çalar. Çevrimiçi müzik servislerin resmî sayfalarında açılır.",
+    "Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.": "Oyun için sakin bir arka plan, kendi müzik kitaplığın ve hızlı çevrimiçi arama."
   }
 }
