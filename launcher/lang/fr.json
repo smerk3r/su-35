@@ -33,6 +33,24 @@
     "Каталог и аккаунт TLauncher": "Catalogue et compte TLauncher",
     "Открыть TLauncher": "Ouvrir TLauncher",
     "Как установить скин": "Comment installer un skin",
-    "Как это работает": "Fonctionnement"
+    "Как это работает": "Fonctionnement",
+    "Музыка": "Musique",
+    "Твоя музыка": "Ta musique",
+    "Найти музыку": "Trouver de la musique",
+    "Спокойная музыка Minecraft": "Musique Minecraft calme",
+    "Найти C418 и атмосферные саундтреки": "Trouver C418 et des bandes-son d’ambiance",
+    "Добавить аудиофайл": "Ajouter un fichier audio",
+    "Мои треки": "Mes morceaux",
+    "ТВОЯ КОЛЛЕКЦИЯ": "TA COLLECTION",
+    "Из интернета": "Depuis Internet",
+    "Каталоги скинов": "Catalogues de skins",
+    "Добавить скин": "Ajouter un skin",
+    "Найти": "Rechercher",
+    "Открыть каталог ↗": "Ouvrir le catalogue ↗",
+    "Твоя коллекция": "Ta collection",
+    "Храни свои скины в SU35, выбирай любимый и открывай каталоги сообщества.": "Garde tes skins dans SU35, choisis ton préféré et parcours les catalogues communautaires.",
+    "Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. SU35 пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.": "Un skin TL nécessite une connexion TLauncher et une version du jeu marquée TL. SU35 utilise actuellement une connexion locale.",
+    "Встроенный плеер воспроизводит добавленные тобой аудиофайлы. Музыка из онлайн-сервисов открывается на их официальных страницах.": "Le lecteur intégré lit les fichiers audio que tu ajoutes. La musique en ligne s’ouvre sur les sites officiels des services.",
+    "Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.": "Une ambiance calme pour jouer, ta bibliothèque audio et une recherche rapide en ligne."
   }
 }
