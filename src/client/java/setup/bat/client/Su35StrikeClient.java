@@ -11,10 +11,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.EquipmentSlot;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -164,12 +166,15 @@ public class Su35StrikeClient implements ClientModInitializer {
         }
         if (showArmor) {
             int count = 0;
-            for (ItemStack stack : client.player.getArmorSlots()) if (!stack.isEmpty()) count++;
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                if (!client.player.getItemBySlot(slot).isEmpty()) count++;
+            }
             int width = Math.max(92, count * 38 + 12);
             graphics.fill(armorX, armorY, armorX + width, armorY + 38, 0xB910141B);
             graphics.fill(armorX, armorY, armorX + 2, armorY + 38, 0xFFE0A66F);
             int slotX = armorX + 7;
-            for (ItemStack stack : client.player.getArmorSlots()) {
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                ItemStack stack = client.player.getItemBySlot(slot);
                 if (stack.isEmpty()) continue;
                 graphics.renderItem(stack, slotX, armorY + 3);
                 int percent = stack.isDamageableItem()
@@ -370,7 +375,10 @@ public class Su35StrikeClient implements ClientModInitializer {
         }
 
         @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+            double mouseX = event.x();
+            double mouseY = event.y();
+            int button = event.button();
             if (button == 0) {
                 dragging = hit(mouseX, mouseY);
                 if (dragging != null) {
@@ -380,28 +388,32 @@ public class Su35StrikeClient implements ClientModInitializer {
                     return true;
                 }
             }
-            return super.mouseClicked(mouseX, mouseY, button);
+            return super.mouseClicked(event, doubled);
         }
 
         @Override
-        public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+            double mouseX = event.x();
+            double mouseY = event.y();
+            int button = event.button();
             if (button == 0 && dragging != null) {
                 int x = Math.max(0, Math.min(width - 30, (int) mouseX - dragOffsetX));
                 int y = Math.max(10, Math.min(height - 25, (int) mouseY - dragOffsetY));
                 setPosition(dragging, x, y);
                 return true;
             }
-            return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            return super.mouseDragged(event, dragX, dragY);
         }
 
         @Override
-        public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        public boolean mouseReleased(MouseButtonEvent event) {
+            int button = event.button();
             if (button == 0 && dragging != null) {
                 dragging = null;
                 saveConfig();
                 return true;
             }
-            return super.mouseReleased(mouseX, mouseY, button);
+            return super.mouseReleased(event);
         }
 
         private String hit(double x, double y) {
