@@ -80,3 +80,8 @@ publishing {
 		// retrieving dependencies.
 	}
 }
+
+
+base {
+	archivesName = 'SU35CLIENT'
+}
