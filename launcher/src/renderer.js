@@ -75,7 +75,20 @@ function nav(screen) {
     renderScreen();
     root.classList.remove('leaving');
     root.classList.add('entering');
+    if (screen === 'system') loadSystemLists();
   }, appState?.settings?.animations === false ? 0 : 120);
+}
+
+async function loadSystemLists() {
+  const [startupResult, processResult] = await Promise.allSettled([
+    callApi('listStartup'),
+    callApi('listProcesses')
+  ]);
+  if (startupResult.status === 'fulfilled') startupEntries = startupResult.value.items || [];
+  if (processResult.status === 'fulfilled') processEntries = processResult.value || [];
+  if (activeScreen === 'system') renderScreen();
+  const errors = [startupResult, processResult].filter(result => result.status === 'rejected');
+  if (errors.length) toast(errors.map(result => result.reason?.message || 'Ошибка системного списка').join(' · '), 'error');
 }
 
 function pageHead(kicker, title, subtitle, action = '') {
@@ -481,7 +494,7 @@ document.addEventListener('keydown', async event => {
 (async function init() {
   try {
     await refreshState();
-    try { versionsList = await callApi('listVersions', { includeSnapshots: false }); } catch (error) { toast('Не удалось загрузить версии Minecraft: ' + error.message, 'error'); }
+    try { versionsList = await callApi('listVersions', { includeSnapshots: true }); } catch (error) { toast('Не удалось загрузить версии Minecraft: ' + error.message, 'error'); }
     if (window.su35.onUpdateState) window.su35.onUpdateState(payload => {
       updateState = payload || { status: 'idle' };
       if (activeScreen === 'settings') renderScreen();
