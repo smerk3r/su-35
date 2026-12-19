@@ -7,34 +7,57 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.Iterator;
+import java.util.Properties;
 
-/** SU35 client-side HUD, CPS counter, hold-W sprint and Right Shift settings panel. */
+/** SU35 CLIENT: configurable client HUD and gameplay quality-of-life features. */
 public class Su35StrikeClient implements ClientModInitializer {
     private static KeyMapping openCompanionKey;
 
     private static boolean showFps = true;
     private static boolean showCps = true;
+    private static boolean showArmor = true;
+    private static boolean showKeystrokes = true;
+    private static boolean showCoordinates = false;
+    private static boolean autoSprint = true;
+    private static boolean noHurtCam = false;
     private static boolean fpsBoostEnabled = false;
+
+    private static int fpsX = 8, fpsY = 8;
+    private static int cpsX = 8, cpsY = 31;
+    private static int armorX = 8, armorY = 54;
+    private static int keysX = 8, keysY = 112;
+    private static int coordsX = 8, coordsY = 180;
+
     private static Integer savedRenderDistance;
     private static Integer savedSimulationDistance;
     private static Double savedEntityDistance;
+    private static Double savedDamageTilt;
     private static boolean previousLeftDown;
     private static boolean previousRightDown;
     private static final Deque<Long> leftClicks = new ArrayDeque<>();
     private static final Deque<Long> rightClicks = new ArrayDeque<>();
+    private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("su35client.properties");
 
     @Override
     public void onInitializeClient() {
+        loadConfig();
+
         openCompanionKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.su35client.companion",
                 InputConstants.Type.KEYSYM,
@@ -44,7 +67,7 @@ public class Su35StrikeClient implements ClientModInitializer {
 
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath("su35client", "stats_hud"),
-                (graphics, deltaTracker) -> renderStatsHud(graphics)
+                (graphics, deltaTracker) -> renderHud(graphics, false)
         );
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -58,8 +81,8 @@ public class Su35StrikeClient implements ClientModInitializer {
                 client.setScreen(new CompanionScreen());
             }
 
-            // Hold W to sprint without requiring a double-tap.
-            if (client.options.keyUp.isDown() && !client.player.isPassenger() && !client.player.isCrouching()) {
+            if (autoSprint && client.options.keyUp.isDown()
+                    && !client.player.isPassenger() && !client.player.isCrouching()) {
                 client.player.setSprinting(true);
             }
 
@@ -87,6 +110,22 @@ public class Su35StrikeClient implements ClientModInitializer {
         }
         fpsBoostEnabled = enabled;
         client.options.save();
+        saveConfig();
+    }
+
+    private static void setNoHurtCam(boolean enabled) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.options == null || noHurtCam == enabled) return;
+        if (enabled) {
+            savedDamageTilt = client.options.damageTiltStrength().get();
+            client.options.damageTiltStrength().set(0.0D);
+        } else {
+            if (savedDamageTilt != null) client.options.damageTiltStrength().set(savedDamageTilt);
+            savedDamageTilt = null;
+        }
+        noHurtCam = enabled;
+        client.options.save();
+        saveConfig();
     }
 
     private static void updateClickCounters(Minecraft client) {
@@ -104,101 +143,304 @@ public class Su35StrikeClient implements ClientModInitializer {
     }
 
     private static void trimClicks(Deque<Long> clicks, long now) {
-        while (!clicks.isEmpty() && now - clicks.peekFirst() > 1000L) {
-            clicks.removeFirst();
-        }
+        while (!clicks.isEmpty() && now - clicks.peekFirst() > 1000L) clicks.removeFirst();
     }
 
-    private static void renderStatsHud(GuiGraphics graphics) {
+    private static void renderHud(GuiGraphics graphics, boolean preview) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.options == null || client.options.hideGui || (!showFps && !showCps)) {
-            return;
-        }
+        if (client.player == null || client.options == null) return;
+        if (!preview && client.options.hideGui) return;
 
         long now = System.currentTimeMillis();
         trimClicks(leftClicks, now);
         trimClicks(rightClicks, now);
 
-        int rows = (showFps ? 1 : 0) + (showCps ? 1 : 0);
-        int panelWidth = 112;
-        int panelHeight = rows * 13 + 10;
-        int x = 8;
-        int y = 8;
-
-        graphics.fill(x, y, x + panelWidth, y + panelHeight, 0xB910141B);
-        graphics.fill(x, y, x + 2, y + panelHeight, 0xFFE0A66F);
-
-        int textY = y + 6;
         if (showFps) {
-            graphics.drawString(client.font, Component.literal("FPS  " + client.getFps()), x + 9, textY, 0xFFF2F4F7, false);
-            textY += 13;
+            drawPanel(graphics, fpsX, fpsY, 112, 20, "FPS  " + client.getFps());
         }
         if (showCps) {
-            String cps = "CPS  " + leftClicks.size() + " | " + rightClicks.size();
-            graphics.drawString(client.font, Component.literal(cps), x + 9, textY, 0xFFF2F4F7, false);
+            drawPanel(graphics, cpsX, cpsY, 132, 20,
+                    "CPS  L " + leftClicks.size() + "  R " + rightClicks.size());
+        }
+        if (showArmor) {
+            int count = 0;
+            for (ItemStack stack : client.player.getArmorSlots()) if (!stack.isEmpty()) count++;
+            int width = Math.max(92, count * 38 + 12);
+            graphics.fill(armorX, armorY, armorX + width, armorY + 38, 0xB910141B);
+            graphics.fill(armorX, armorY, armorX + 2, armorY + 38, 0xFFE0A66F);
+            int slotX = armorX + 7;
+            for (ItemStack stack : client.player.getArmorSlots()) {
+                if (stack.isEmpty()) continue;
+                graphics.renderItem(stack, slotX, armorY + 3);
+                int percent = stack.isDamageableItem()
+                        ? Math.max(0, 100 - (stack.getDamageValue() * 100 / stack.getMaxDamage())) : 100;
+                graphics.drawString(client.font, Component.literal(percent + "%"),
+                        slotX - 1, armorY + 23, percent < 25 ? 0xFFFF7777 : 0xFFE9EDF2, false);
+                slotX += 36;
+            }
+            if (count == 0) graphics.drawString(client.font, Component.literal("ARMOR  —"),
+                    armorX + 9, armorY + 14, 0xFFE9EDF2, false);
+        }
+        if (showKeystrokes) {
+            drawKeys(graphics, client);
+        }
+        if (showCoordinates) {
+            String coords = String.format("XYZ  %.1f  %.1f  %.1f",
+                    client.player.getX(), client.player.getY(), client.player.getZ());
+            drawPanel(graphics, coordsX, coordsY, 178, 20, coords);
         }
     }
 
-    private static final class CompanionScreen extends Screen {
-        private CompanionScreen() {
-            super(Component.literal("SU35 Companion"));
+    private static void drawPanel(GuiGraphics graphics, int x, int y, int width, int height, String text) {
+        graphics.fill(x, y, x + width, y + height, 0xB910141B);
+        graphics.fill(x, y, x + 2, y + height, 0xFFE0A66F);
+        graphics.drawString(Minecraft.getInstance().font, Component.literal(text),
+                x + 9, y + 6, 0xFFF2F4F7, false);
+    }
+
+    private static void drawKeys(GuiGraphics graphics, Minecraft client) {
+        int w = 22, h = 20, gap = 3;
+        drawKey(graphics, client, keysX + w + gap, keysY, "W", client.options.keyUp.isDown());
+        drawKey(graphics, client, keysX, keysY + h + gap, "A", client.options.keyLeft.isDown());
+        drawKey(graphics, client, keysX + w + gap, keysY + h + gap, "S", client.options.keyDown.isDown());
+        drawKey(graphics, client, keysX + (w + gap) * 2, keysY + h + gap, "D", client.options.keyRight.isDown());
+        drawKey(graphics, client, keysX, keysY + (h + gap) * 2, "JUMP", client.options.keyJump.isDown(), 49);
+        drawKey(graphics, client, keysX + 52, keysY + (h + gap) * 2, "SHIFT", client.options.keyShift.isDown(), 49);
+    }
+
+    private static void drawKey(GuiGraphics graphics, Minecraft client, int x, int y,
+                                String label, boolean pressed) {
+        drawKey(graphics, client, x, y, label, pressed, 22);
+    }
+
+    private static void drawKey(GuiGraphics graphics, Minecraft client, int x, int y,
+                                String label, boolean pressed, int width) {
+        graphics.fill(x, y, x + width, y + 20, pressed ? 0xFFE0A66F : 0xC910141B);
+        graphics.renderOutline(x, y, width, 20, pressed ? 0xFFFFD6A4 : 0xFF59616B);
+        graphics.drawCenteredString(client.font, Component.literal(label),
+                x + width / 2, y + 6, pressed ? 0xFF151515 : 0xFFF2F4F7);
+    }
+
+    private static void saveConfig() {
+        Properties p = new Properties();
+        p.setProperty("showFps", Boolean.toString(showFps));
+        p.setProperty("showCps", Boolean.toString(showCps));
+        p.setProperty("showArmor", Boolean.toString(showArmor));
+        p.setProperty("showKeystrokes", Boolean.toString(showKeystrokes));
+        p.setProperty("showCoordinates", Boolean.toString(showCoordinates));
+        p.setProperty("autoSprint", Boolean.toString(autoSprint));
+        p.setProperty("noHurtCam", Boolean.toString(noHurtCam));
+        p.setProperty("fpsX", Integer.toString(fpsX)); p.setProperty("fpsY", Integer.toString(fpsY));
+        p.setProperty("cpsX", Integer.toString(cpsX)); p.setProperty("cpsY", Integer.toString(cpsY));
+        p.setProperty("armorX", Integer.toString(armorX)); p.setProperty("armorY", Integer.toString(armorY));
+        p.setProperty("keysX", Integer.toString(keysX)); p.setProperty("keysY", Integer.toString(keysY));
+        p.setProperty("coordsX", Integer.toString(coordsX)); p.setProperty("coordsY", Integer.toString(coordsY));
+        try {
+            Files.createDirectories(CONFIG.getParent());
+            try (OutputStream out = Files.newOutputStream(CONFIG)) {
+                p.store(out, "SU35 CLIENT settings");
+            }
+        } catch (IOException e) {
+            System.err.println("[SU35 CLIENT] Could not save config: " + e.getMessage());
         }
+    }
+
+    private static void loadConfig() {
+        if (!Files.exists(CONFIG)) return;
+        Properties p = new Properties();
+        try (InputStream in = Files.newInputStream(CONFIG)) {
+            p.load(in);
+            showFps = Boolean.parseBoolean(p.getProperty("showFps", "true"));
+            showCps = Boolean.parseBoolean(p.getProperty("showCps", "true"));
+            showArmor = Boolean.parseBoolean(p.getProperty("showArmor", "true"));
+            showKeystrokes = Boolean.parseBoolean(p.getProperty("showKeystrokes", "true"));
+            showCoordinates = Boolean.parseBoolean(p.getProperty("showCoordinates", "false"));
+            autoSprint = Boolean.parseBoolean(p.getProperty("autoSprint", "true"));
+            noHurtCam = Boolean.parseBoolean(p.getProperty("noHurtCam", "false"));
+            fpsX = integer(p, "fpsX", 8); fpsY = integer(p, "fpsY", 8);
+            cpsX = integer(p, "cpsX", 8); cpsY = integer(p, "cpsY", 31);
+            armorX = integer(p, "armorX", 8); armorY = integer(p, "armorY", 54);
+            keysX = integer(p, "keysX", 8); keysY = integer(p, "keysY", 112);
+            coordsX = integer(p, "coordsX", 8); coordsY = integer(p, "coordsY", 180);
+        } catch (IOException e) {
+            System.err.println("[SU35 CLIENT] Could not load config: " + e.getMessage());
+        }
+    }
+
+    private static int integer(Properties p, String key, int fallback) {
+        try { return Integer.parseInt(p.getProperty(key, Integer.toString(fallback))); }
+        catch (NumberFormatException ignored) { return fallback; }
+    }
+
+    private static Component toggleText(String name, boolean enabled) {
+        return Component.literal(name + ": " + (enabled ? "§aВКЛ" : "§cВЫКЛ"));
+    }
+
+    private static final class CompanionScreen extends Screen {
+        private CompanionScreen() { super(Component.literal("SU35 CLIENT")); }
 
         @Override
         protected void init() {
             int center = width / 2;
-            int y = height / 2 + 38;
+            int left = center - 145;
+            int right = center + 5;
+            int y = height / 2 - 62;
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
-                    fpsToggleLabel(), button -> {
-                        showFps = !showFps;
-                        button.setMessage(fpsToggleLabel());
-                    }
-            ).bounds(center - 132, y, 128, 22).build());
-
+                    toggleText("Auto Sprint", autoSprint), b -> {
+                        autoSprint = !autoSprint; b.setMessage(toggleText("Auto Sprint", autoSprint)); saveConfig();
+                    }).bounds(left, y, 140, 22).build());
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
-                    cpsToggleLabel(), button -> {
-                        showCps = !showCps;
-                        button.setMessage(cpsToggleLabel());
-                    }
-            ).bounds(center + 4, y, 128, 22).build());
-
+                    toggleText("No Hurt Cam", noHurtCam), b -> {
+                        setNoHurtCam(!noHurtCam); b.setMessage(toggleText("No Hurt Cam", noHurtCam));
+                    }).bounds(right, y, 140, 22).build());
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
-                    Component.literal("FPS Boost: " + (fpsBoostEnabled ? "ВКЛ" : "ВЫКЛ")), button -> {
+                    toggleText("FPS HUD", showFps), b -> {
+                        showFps = !showFps; b.setMessage(toggleText("FPS HUD", showFps)); saveConfig();
+                    }).bounds(left, y + 28, 140, 22).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    toggleText("CPS HUD", showCps), b -> {
+                        showCps = !showCps; b.setMessage(toggleText("CPS HUD", showCps)); saveConfig();
+                    }).bounds(right, y + 28, 140, 22).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    toggleText("Armor HUD", showArmor), b -> {
+                        showArmor = !showArmor; b.setMessage(toggleText("Armor HUD", showArmor)); saveConfig();
+                    }).bounds(left, y + 56, 140, 22).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    toggleText("Keystrokes", showKeystrokes), b -> {
+                        showKeystrokes = !showKeystrokes; b.setMessage(toggleText("Keystrokes", showKeystrokes)); saveConfig();
+                    }).bounds(right, y + 56, 140, 22).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    toggleText("Coordinates", showCoordinates), b -> {
+                        showCoordinates = !showCoordinates; b.setMessage(toggleText("Coordinates", showCoordinates)); saveConfig();
+                    }).bounds(left, y + 84, 140, 22).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    Component.literal("FPS Boost: " + (fpsBoostEnabled ? "ВКЛ" : "ВЫКЛ")), b -> {
                         setFpsBoost(!fpsBoostEnabled);
-                        button.setMessage(Component.literal("FPS Boost: " + (fpsBoostEnabled ? "ВКЛ" : "ВЫКЛ")));
-                    }
-            ).bounds(center - 132, y + 28, 264, 22).build());
-
+                        b.setMessage(Component.literal("FPS Boost: " + (fpsBoostEnabled ? "ВКЛ" : "ВЫКЛ")));
+                    }).bounds(right, y + 84, 140, 22).build());
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
-                    Component.literal("Закрыть"), button -> onClose()
-            ).bounds(center - 60, height / 2 + 94, 120, 22).build());
-        }
-
-        private static Component fpsToggleLabel() {
-            return Component.literal("FPS: " + (showFps ? "ВКЛ" : "ВЫКЛ"));
-        }
-
-        private static Component cpsToggleLabel() {
-            return Component.literal("CPS: " + (showCps ? "ВКЛ" : "ВЫКЛ"));
+                    Component.literal("✥  Редактор HUD"), b -> Minecraft.getInstance().setScreen(new HudEditorScreen()))
+                    .bounds(left, y + 116, 290, 24).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    Component.literal("Закрыть"), b -> onClose())
+                    .bounds(center - 60, y + 148, 120, 22).build());
         }
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             renderBackground(graphics, mouseX, mouseY, partialTick);
-            graphics.fill(0, 0, width, height, 0xA9080A0D);
+            graphics.fill(0, 0, width, height, 0xB9080A0D);
             int center = width / 2;
-            graphics.fill(center - 150, height / 2 - 100, center + 150, height / 2 + 132, 0xF011151A);
-            graphics.renderOutline(center - 150, height / 2 - 100, 300, 232, 0xFFD9A36B);
-            graphics.drawCenteredString(font, Component.literal("SU35 COMPANION"), center, height / 2 - 78, 0xFFF0C28F);
-            graphics.drawCenteredString(font, Component.literal("Игровая панель клиента"), center, height / 2 - 55, 0xFFB8C0C8);
-
-            Minecraft client = Minecraft.getInstance();
-            String playerName = client.player == null ? "—" : client.player.getName().getString();
-            graphics.drawString(font, Component.literal("Игрок: " + playerName), center - 125, height / 2 - 22, 0xFFE7EAED);
-            graphics.drawString(font, Component.literal("FPS: " + client.getFps()), center - 125, height / 2 - 4, 0xFFE7EAED);
-            graphics.drawString(font, Component.literal("CPS: ЛКМ " + leftClicks.size() + "  ПКМ " + rightClicks.size()), center - 125, height / 2 + 14, 0xFFE7EAED);
-            graphics.drawString(font, Component.literal("FPS Boost снижает дальность и нагрузку на рендер."), center - 125, height / 2 + 29, 0xFF9CA6B0);
+            graphics.fill(center - 160, height / 2 - 108, center + 160, height / 2 + 184, 0xF011151A);
+            graphics.renderOutline(center - 160, height / 2 - 108, 320, 292, 0xFFD9A36B);
+            graphics.drawCenteredString(font, Component.literal("SU35 CLIENT"), center, height / 2 - 91, 0xFFF0C28F);
+            graphics.drawCenteredString(font, Component.literal("Right Shift  •  Client settings"), center, height / 2 - 76, 0xFFB8C0C8);
             super.render(graphics, mouseX, mouseY, partialTick);
+        }
+    }
+
+    private static final class HudEditorScreen extends Screen {
+        private String dragging;
+        private int dragOffsetX, dragOffsetY;
+
+        private HudEditorScreen() { super(Component.literal("SU35 HUD Editor")); }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            renderBackground(graphics, mouseX, mouseY, partialTick);
+            graphics.fill(0, 0, width, height, 0x55000000);
+            renderHud(graphics, true);
+            drawEditBox(graphics, "FPS", fpsX, fpsY, 112, 20, showFps);
+            drawEditBox(graphics, "CPS", cpsX, cpsY, 132, 20, showCps);
+            drawEditBox(graphics, "ARMOR", armorX, armorY, 126, 38, showArmor);
+            drawEditBox(graphics, "KEYS", keysX, keysY, 101, 69, showKeystrokes);
+            drawEditBox(graphics, "XYZ", coordsX, coordsY, 178, 20, showCoordinates);
+            graphics.drawCenteredString(font, Component.literal("SU35 HUD EDITOR  •  Перетаскивай элементы мышью"),
+                    width / 2, 12, 0xFFF0C28F);
+            graphics.drawCenteredString(font, Component.literal("ESC — сохранить и выйти"),
+                    width / 2, 25, 0xFFE0E5EA);
+            super.render(graphics, mouseX, mouseY, partialTick);
+        }
+
+        private void drawEditBox(GuiGraphics g, String name, int x, int y, int w, int h, boolean enabled) {
+            if (!enabled) return;
+            g.renderOutline(x - 1, y - 1, w + 2, h + 2, 0xFFFFD18F);
+            g.fill(x, y - 10, x + font.width(name) + 8, y, 0xDD202832);
+            g.drawString(font, Component.literal(name), x + 4, y - 9, 0xFFFFD18F, false);
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (button == 0) {
+                dragging = hit(mouseX, mouseY);
+                if (dragging != null) {
+                    int[] pos = position(dragging);
+                    dragOffsetX = (int) mouseX - pos[0];
+                    dragOffsetY = (int) mouseY - pos[1];
+                    return true;
+                }
+            }
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
+
+        @Override
+        public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+            if (button == 0 && dragging != null) {
+                int x = Math.max(0, Math.min(width - 30, (int) mouseX - dragOffsetX));
+                int y = Math.max(10, Math.min(height - 25, (int) mouseY - dragOffsetY));
+                setPosition(dragging, x, y);
+                return true;
+            }
+            return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        }
+
+        @Override
+        public boolean mouseReleased(double mouseX, double mouseY, int button) {
+            if (button == 0 && dragging != null) {
+                dragging = null;
+                saveConfig();
+                return true;
+            }
+            return super.mouseReleased(mouseX, mouseY, button);
+        }
+
+        private String hit(double x, double y) {
+            if (showFps && inside(x, y, fpsX, fpsY, 112, 20)) return "fps";
+            if (showCps && inside(x, y, cpsX, cpsY, 132, 20)) return "cps";
+            if (showArmor && inside(x, y, armorX, armorY, 126, 38)) return "armor";
+            if (showKeystrokes && inside(x, y, keysX, keysY, 101, 69)) return "keys";
+            if (showCoordinates && inside(x, y, coordsX, coordsY, 178, 20)) return "coords";
+            return null;
+        }
+
+        private boolean inside(double x, double y, int bx, int by, int w, int h) {
+            return x >= bx && x <= bx + w && y >= by && y <= by + h;
+        }
+
+        private int[] position(String id) {
+            return switch (id) {
+                case "fps" -> new int[]{fpsX, fpsY};
+                case "cps" -> new int[]{cpsX, cpsY};
+                case "armor" -> new int[]{armorX, armorY};
+                case "keys" -> new int[]{keysX, keysY};
+                default -> new int[]{coordsX, coordsY};
+            };
+        }
+
+        private void setPosition(String id, int x, int y) {
+            switch (id) {
+                case "fps" -> { fpsX = x; fpsY = y; }
+                case "cps" -> { cpsX = x; cpsY = y; }
+                case "armor" -> { armorX = x; armorY = y; }
+                case "keys" -> { keysX = x; keysY = y; }
+                case "coords" -> { coordsX = x; coordsY = y; }
+            }
+        }
+
+        @Override
+        public void onClose() {
+            saveConfig();
+            Minecraft.getInstance().setScreen(new CompanionScreen());
         }
     }
 }
