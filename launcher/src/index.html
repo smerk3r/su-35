@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SU35 CLIENT</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-lockup">
+        <div class="brand-mark">35</div>
+        <div><div class="brand-name">СУ-35</div><div class="brand-subtitle">MINECRAFT CLIENT</div></div>
+      </div>
+      <div class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav class="main-nav" aria-label="Главная навигация">
+        <button class="nav-item interactive active" data-screen="home"><span class="nav-icon">⌂</span><span>Главная</span><kbd>01</kbd></button>
+        <button class="nav-item interactive" data-screen="builds"><span class="nav-icon">▤</span><span>Сборки</span><kbd>02</kbd></button>
+        <button class="nav-item interactive" data-screen="mods"><span class="nav-icon">◈</span><span>Моды</span><kbd>03</kbd></button>
+      </nav>
+      <div class="nav-caption second-caption">ПЕРСОНАЛИЗАЦИЯ</div>
+      <nav class="main-nav">
+        <button class="nav-item interactive" data-screen="settings"><span class="nav-icon">⚙</span><span>Настройки</span><kbd>04</kbd></button>
+        <button class="nav-item interactive" data-screen="profile"><span class="nav-icon">◉</span><span>Профиль</span><kbd>05</kbd></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-status"><span class="status-dot"></span><span>ЛОКАЛЬНЫЙ РЕЖИМ</span></div>
+        <div class="sidebar-version">SU35 CLIENT <span>v0.1.0</span></div>
+      </div>
+    </aside>
+    <section class="workspace">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>SU35</span><i>/</i><strong id="topbar-section">Главная</strong></div>
+        <div class="topbar-right">
+          <button class="top-icon interactive" data-action="open-game-folder" title="Папка Minecraft">↗</button>
+          <button class="profile-chip interactive" data-screen="profile">
+            <span class="avatar-mini" id="avatar-mini">P</span>
+            <span class="profile-chip-text"><b id="top-profile-name">Player</b><small>Локальный профиль</small></span>
+            <span class="chevron">⌄</span>
+          </button>
+        </div>
+      </header>
+      <main id="main-view" class="main-view" aria-live="polite">
+        <div class="loading-state"><div class="loader-ring"></div><span>ЗАГРУЗКА SU35 CLIENT</span></div>
+      </main>
+      <footer class="statusbar"><span><i class="status-dot"></i> Система готова</span><span id="status-build">Сборка: Default</span><span>DESIGNED FOR WINDOWS</span></footer>
+    </section>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <script src="renderer.js"></script>
+</body>
+</html>
