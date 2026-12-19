@@ -13,3 +13,5 @@
 @media(max-height:700px){.main-view{padding-top:18px;padding-bottom:20px}.hero-card{min-height:300px}.hero-content{padding:20px}.play-btn{margin-top:23px}.home-info-grid{margin-top:10px}.brand-lockup{padding-bottom:24px}}
 
 body.compact-mode .main-view{padding-top:20px;padding-bottom:22px}body.compact-mode .build-card{padding:14px}body.compact-mode .mod-row{padding:10px 12px}body.compact-mode .setting-row{padding:10px 0}
+
+.storage-path{padding:12px 14px;margin:10px 0 15px;overflow:hidden}.storage-path code{display:block;color:#d0b18f;font-family:Consolas,monospace;font-size:10px;line-height:1.55;overflow-wrap:anywhere;margin-top:8px}
