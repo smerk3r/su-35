@@ -184,6 +184,7 @@ handle('state:get', () => {
   const currentBuild = instancePath(state.selectedBuildId);
   return {
     ...state,
+    settings: { ...state.settings, startWithWindows: Boolean(app.getLoginItemSettings().openAtLogin) },
     ownAutostart: Boolean(app.getLoginItemSettings().openAtLogin),
     mods: listModsFor(state.selectedBuildId),
     instanceRoot: p.instances,
@@ -548,12 +549,26 @@ async function queryStartup() {
         for (const line of stdout.split(/\\r?\\n/)) {
           const match = line.match(/^\\s{4}(.+?)\\s+REG_(SZ|EXPAND_SZ)\\s+(.*)$/i);
           if (!match) continue;
-          enabled.push({ id: startupId(entry.key, match[1].trim()), name: match[1].trim(), command: match[3].trim(), key: entry.key, scope: entry.scope, enabled: true });
+          enabled.push({
+            id: startupId(entry.key, match[1].trim()),
+            name: match[1].trim(),
+            command: match[3].trim(),
+            key: entry.key,
+            scope: entry.scope,
+            enabled: true,
+            editable: entry.key === STARTUP_KEYS[0].key
+          });
         }
       } catch { /* a missing or inaccessible key is normal */ }
     }
   }
-  const disabled = Array.isArray(state.disabledStartup) ? state.disabledStartup.map(item => ({ ...item, enabled: false })) : [];
+  const disabled = Array.isArray(state.disabledStartup)
+    ? state.disabledStartup.map(item => ({
+        ...item,
+        enabled: false,
+        editable: item.key === STARTUP_KEYS[0].key
+      }))
+    : [];
   return { items: [...enabled, ...disabled], ownAutostart: Boolean(app.getLoginItemSettings().openAtLogin) };
 }
 
@@ -561,8 +576,10 @@ handle('system:startup-list', queryStartup);
 handle('system:startup-own', (enabled) => {
   if (process.platform !== 'win32') throw new Error('Автозапуск доступен только в Windows.');
   app.setLoginItemSettings({ openAtLogin: Boolean(enabled), path: process.execPath, args: ['--autostart'] });
+  const actual = Boolean(app.getLoginItemSettings().openAtLogin);
+  if (actual !== Boolean(enabled)) throw new Error('Windows не подтвердила изменение автозапуска SU35.');
   const state = readState();
-  state.settings.startWithWindows = Boolean(enabled);
+  state.settings.startWithWindows = actual;
   writeState(state);
   return queryStartup();
 });
@@ -572,6 +589,9 @@ handle('system:startup-action', async ({ id, action } = {}) => {
   const item = current.items.find(entry => entry.id === id);
   if (!item) throw new Error('Запись автозапуска не найдена. Обнови список.');
   if (item.name.toLowerCase() === 'su35 client') throw new Error('Собственный автозапуск SU35 переключается отдельным переключателем.');
+  if (!item.editable || item.key !== STARTUP_KEYS[0].key) {
+    throw new Error('Эта запись принадлежит всем пользователям Windows. Для изменения нужны права администратора; SU35 не будет менять её без них.');
+  }
   const state = readState();
   if (!Array.isArray(state.disabledStartup)) state.disabledStartup = [];
   if (action === 'disable' && item.enabled) {
@@ -598,64 +618,135 @@ handle('system:startup-action', async ({ id, action } = {}) => {
   throw new Error('Неизвестное действие автозапуска.');
 });
 
-const PROTECTED_PROCESSES = new Set([
-  'system', 'system idle process', 'registry', 'smss.exe', 'csrss.exe', 'wininit.exe',
-  'services.exe', 'lsass.exe', 'winlogon.exe', 'svchost.exe', 'dwm.exe', 'fontdrvhost.exe',
-  'memory compression', 'secure system', 'sihost.exe',
-  'nvcontainer.exe', 'nvdisplay.container.exe', 'nvsphelper64.exe'
-]);
+const SAFE_PROCESS_APPS = Object.freeze({
+  'chrome.exe': 'Google Chrome',
+  'msedge.exe': 'Microsoft Edge',
+  'firefox.exe': 'Mozilla Firefox',
+  'opera.exe': 'Opera',
+  'opera_gx.exe': 'Opera GX',
+  'brave.exe': 'Brave',
+  'vivaldi.exe': 'Vivaldi',
+  'nvidia app.exe': 'NVIDIA App',
+  'nvidia overlay.exe': 'NVIDIA Overlay',
+  'nvidia share.exe': 'NVIDIA Share',
+  'nvidia geforce experience.exe': 'NVIDIA GeForce Experience',
+  'discord.exe': 'Discord',
+  'steam.exe': 'Steam',
+  'spotify.exe': 'Spotify',
+  'telegram.exe': 'Telegram',
+  'whatsapp.exe': 'WhatsApp',
+  'teams.exe': 'Microsoft Teams',
+  'ms-teams.exe': 'Microsoft Teams',
+  'zoom.exe': 'Zoom'
+});
+
 async function listRunningProcesses() {
-  if (process.platform !== 'win32') throw new Error('Список процессов доступен только в Windows.');
-  const script = "$ErrorActionPreference='SilentlyContinue'; Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ProcessId -ne " + process.pid + " } | Select-Object ProcessId,Name,ExecutablePath,CommandLine,WorkingSetSize | ConvertTo-Json -Compress";
+  if (process.platform !== 'win32') throw new Error('Список приложений доступен только в Windows.');
+  const script = "$ErrorActionPreference='SilentlyContinue'; Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ProcessId -ne " + process.pid + " } | Select-Object ProcessId,Name,ExecutablePath,WorkingSetSize | ConvertTo-Json -Compress";
   const encoded = Buffer.from(script, 'utf16le').toString('base64');
-  const { stdout } = await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 20000 });
+  const { stdout } = await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], {
+    windowsHide: true,
+    maxBuffer: 8 * 1024 * 1024,
+    timeout: 20000
+  });
   let rows = [];
-  try { const parsed = JSON.parse(stdout.trim() || '[]'); rows = Array.isArray(parsed) ? parsed : [parsed]; }
-  catch { throw new Error('Windows вернула неизвестный формат списка процессов.'); }
+  try {
+    const parsed = JSON.parse(stdout.trim() || '[]');
+    rows = Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    throw new Error('Windows вернула неизвестный формат списка приложений.');
+  }
+
   const state = readState();
   const closeSet = new Set((state.settings.autoCloseApps || []).map(name => String(name).toLowerCase()));
-  return rows
-    .filter(row => row && Number(row.ProcessId) > 0 && !PROTECTED_PROCESSES.has(String(row.Name).toLowerCase()))
-    .map(row => {
-      const exeName = path.basename(String(row.ExecutablePath || row.Name || '')).toLowerCase();
-      return {
-        pid: Number(row.ProcessId),
-        name: String(row.Name || 'Приложение'),
+  const grouped = new Map();
+
+  for (const row of rows) {
+    if (!row || Number(row.ProcessId) <= 0) continue;
+    const exeName = path.basename(String(row.ExecutablePath || row.Name || '')).toLowerCase();
+    if (!Object.hasOwn(SAFE_PROCESS_APPS, exeName)) continue;
+
+    let item = grouped.get(exeName);
+    if (!item) {
+      item = {
         exeName,
+        name: SAFE_PROCESS_APPS[exeName],
         path: String(row.ExecutablePath || ''),
-        memory: Number(row.WorkingSetSize || 0),
-        isGame: runningGames.has(Number(row.ProcessId)),
+        pids: [],
+        memory: 0,
+        isRunning: true,
         autoClose: closeSet.has(exeName)
       };
-    })
-    .filter(row => row.pid !== process.pid)
-    .sort((a, b) => b.memory - a.memory);
+      grouped.set(exeName, item);
+    }
+    item.pids.push(Number(row.ProcessId));
+    item.memory += Number(row.WorkingSetSize || 0);
+  }
+
+  // Keep saved auto-close choices visible even while the app is not running,
+  // so the user can turn them off later.
+  for (const exeName of closeSet) {
+    if (!Object.hasOwn(SAFE_PROCESS_APPS, exeName) || grouped.has(exeName)) continue;
+    grouped.set(exeName, {
+      exeName,
+      name: SAFE_PROCESS_APPS[exeName],
+      path: '',
+      pids: [],
+      memory: 0,
+      isRunning: false,
+      autoClose: true
+    });
+  }
+
+  return [...grouped.values()].sort((a, b) => Number(b.isRunning) - Number(a.isRunning) || b.memory - a.memory);
+}
+
+async function closeApplicationGracefully(exeName) {
+  const cleanName = String(exeName || '').toLowerCase();
+  if (!Object.hasOwn(SAFE_PROCESS_APPS, cleanName)) throw new Error('Это приложение нельзя завершить из SU35.');
+
+  const items = await listRunningProcesses();
+  const item = items.find(entry => entry.exeName === cleanName && entry.isRunning);
+  if (!item || !item.pids.length) return { closed: false, reason: 'not-running' };
+
+  const ids = item.pids.filter(pid => Number.isSafeInteger(pid) && pid > 0);
+  if (!ids.length) return { closed: false, reason: 'not-running' };
+  const idList = ids.join(',');
+  const script = "$ErrorActionPreference='SilentlyContinue'; $ids=@(" + idList + "); $targets=@(Get-Process -Id $ids -ErrorAction SilentlyContinue); $windows=@($targets | Where-Object { $_.MainWindowHandle -ne 0 }); if ($windows.Count -eq 0) { 'NO_WINDOW' } else { foreach ($p in $windows) { [void]$p.CloseMainWindow() }; Start-Sleep -Seconds 3; $left=@(Get-Process -Id $ids -ErrorAction SilentlyContinue); if ($left.Count -eq 0) { 'CLOSED' } else { 'STILL_RUNNING' } }";
+  const encoded = Buffer.from(script, 'utf16le').toString('base64');
+  const { stdout } = await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], {
+    windowsHide: true,
+    timeout: 12000
+  });
+  if (stdout.includes('CLOSED')) return { closed: true, reason: 'closed' };
+  if (stdout.includes('NO_WINDOW')) return { closed: false, reason: 'no-window' };
+  return { closed: false, reason: 'still-running' };
 }
 
 async function closeSelectedAppsBeforeLaunch(state) {
-  const requestedNames = new Set((state.settings.autoCloseApps || []).map(name => String(name).toLowerCase()));
-  if (!state.settings.autoCloseBeforeLaunch || requestedNames.size === 0) return { requested: [], closed: [] };
-  const running = await listRunningProcesses();
-  const selected = running.filter(item => requestedNames.has(item.exeName));
+  const requestedNames = [...new Set((state.settings.autoCloseApps || []).map(name => String(name).toLowerCase()))]
+    .filter(name => Object.hasOwn(SAFE_PROCESS_APPS, name));
+  if (!state.settings.autoCloseBeforeLaunch || requestedNames.length === 0) return { requested: [], closed: [] };
+
+  const requested = [];
   const closed = [];
-  for (const item of selected) {
+  for (const exeName of requestedNames) {
+    requested.push(SAFE_PROCESS_APPS[exeName]);
     try {
-      // Ask the app to close normally. Never force-close automatically; unsaved work stays protected.
-      const script = "$ErrorActionPreference='Stop'; $p=Get-Process -Id " + item.pid + " -ErrorAction Stop; if($p.MainWindowHandle -ne 0){[void]$p.CloseMainWindow(); if($p.WaitForExit(3500)){'CLOSED'}else{'STILL_RUNNING'}}else{'NO_WINDOW'}";
-      const encoded = Buffer.from(script, 'utf16le').toString('base64');
-      const { stdout } = await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { windowsHide: true, timeout: 7000 });
-      if (stdout.includes('CLOSED')) closed.push(item.name);
-    } catch { /* game launch continues if a selected app refuses to close */ }
+      const result = await closeApplicationGracefully(exeName);
+      if (result.closed) closed.push(SAFE_PROCESS_APPS[exeName]);
+    } catch { /* Continue launching; never force-close an application automatically. */ }
   }
-  return { requested: selected.map(item => item.name), closed };
+  return { requested, closed };
 }
 
 handle('system:process-list', listRunningProcesses);
 handle('system:process-autoclose', async ({ exeName, enabled } = {}) => {
   const cleanName = String(exeName || '').toLowerCase();
-  if (!/^[a-z0-9._ -]{1,128}\\.exe$/.test(cleanName)) throw new Error('Некорректное имя приложения.');
+  if (!Object.hasOwn(SAFE_PROCESS_APPS, cleanName)) throw new Error('Это приложение не входит в список поддерживаемых.');
   const running = await listRunningProcesses();
-  if (!running.some(item => item.exeName === cleanName)) throw new Error('Приложение больше не запущено. Обнови список процессов.');
+  const isRunning = running.some(item => item.exeName === cleanName && item.isRunning);
+  if (enabled && !isRunning) throw new Error('Сначала запусти это приложение, затем включи его автоматическое закрытие.');
   const state = readState();
   const selected = new Set((state.settings.autoCloseApps || []).map(name => String(name).toLowerCase()));
   if (enabled) selected.add(cleanName); else selected.delete(cleanName);
@@ -663,18 +754,12 @@ handle('system:process-autoclose', async ({ exeName, enabled } = {}) => {
   writeState(state);
   return listRunningProcesses();
 });
-handle('system:process-stop', async (pidValue) => {
-  const pid = Number(pidValue);
-  if (!Number.isSafeInteger(pid) || pid <= 0 || pid === process.pid || pid === process.ppid) throw new Error('Этот процесс нельзя закрыть из SU35.');
-  if (runningGames.has(pid)) {
-    try { process.kill(pid); } catch (error) { throw new Error('Не удалось остановить Minecraft: ' + error.message); }
-    return { stopped: true, message: 'Процесс Minecraft остановлен.' };
-  }
-  const script = "$ErrorActionPreference='Stop'; $p=Get-CimInstance Win32_Process -Filter 'ProcessId = " + pid + "'; if (!$p -or !$p.ExecutablePath) { throw 'Процесс не найден или защищён Windows' }; $blocked=@('smss.exe','csrss.exe','wininit.exe','services.exe','lsass.exe','winlogon.exe','svchost.exe','dwm.exe','system'); if ($blocked -contains $p.Name.ToLower()) { throw 'Системный процесс защищён' }; Stop-Process -Id " + pid + " -Force";
-  const encoded = Buffer.from(script, 'utf16le').toString('base64');
-  await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { windowsHide: true, timeout: 15000 });
-  runningGames.delete(pid);
-  return { stopped: true, message: 'Процесс закрыт.' };
+handle('system:process-stop', async (exeName) => {
+  const result = await closeApplicationGracefully(exeName);
+  if (result.closed) return { stopped: true, message: SAFE_PROCESS_APPS[String(exeName).toLowerCase()] + ' закрыто.' };
+  if (result.reason === 'not-running') throw new Error('Приложение уже закрыто. Обнови список.');
+  if (result.reason === 'no-window') throw new Error('У приложения нет обычного окна. Закрой его через собственное меню в системном трее.');
+  throw new Error('Приложение не закрылось штатно. Возможно, у него есть несохранённые данные или диалог подтверждения.');
 });
 
 handle('updates:check', async () => {
