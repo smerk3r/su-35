@@ -24,6 +24,7 @@ jobs:
       - name: Generate 256px application icon
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path "launcher/assets" | Out-Null
           Add-Type -AssemblyName System.Drawing
           $bitmap = [System.Drawing.Bitmap]::new(256, 256)
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
