@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "su35strike",
+	"version": "${version}",
+	"name": "Su35Strike",
+	"description": "This is an example description! Tell everyone what your mod is about!",
+	"authors": [
+		"Me!"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/su35strike/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"setup.bat.Su35Strike"
+		],
+		"client": [
+			"setup.bat.client.Su35StrikeClient"
+		]
+	},
+	"mixins": [
+		"su35strike.mixins.json",
+		{
+			"config": "su35strike.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
