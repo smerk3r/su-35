@@ -46,3 +46,5 @@ body.compact-mode .main-view{padding-top:20px;padding-bottom:22px}body.compact-m
 button:disabled{opacity:.55;cursor:wait;transform:none!important;filter:none!important}
 @media(max-width:1050px){.account-grid{grid-template-columns:1fr}.account-option{min-height:unset}.system-row{flex-wrap:wrap}.system-row-copy{flex-basis:60%}.system-row-actions{width:100%;justify-content:flex-end}.discover-card{align-items:flex-start}.discover-card>button{align-self:center}}
 @media(max-width:650px){.discover-search{flex-direction:column}.mod-summary{flex-wrap:wrap}.system-feature,.system-exit{align-items:flex-start;flex-direction:column}.system-feature .switch{align-self:flex-end}.system-section-head{align-items:flex-start;flex-direction:column}}
+
+.process-row-actions{display:flex;align-items:center;gap:9px;flex:none}.process-auto-close{flex:none}.system-row-actions{align-items:center}
