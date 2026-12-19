@@ -1,0 +1,41 @@
+name: Build SU35 CLIENT (Windows)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "launcher/**"
+      - ".github/workflows/su35-launcher-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore app icon
+        shell: pwsh
+        run: |
+          $bytes = [Convert]::FromBase64String((Get-Content 'launcher/assets/su35.ico.b64' -Raw))
+          [IO.File]::WriteAllBytes('launcher/assets/su35.ico', $bytes)
+      - name: Install dependencies
+        working-directory: launcher
+        run: npm install --no-audit --no-fund
+      - name: Build installer
+        working-directory: launcher
+        run: npm run dist:win
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: SU35-CLIENT-Windows-Setup
+          path: launcher/dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
