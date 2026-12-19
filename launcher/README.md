@@ -2,17 +2,17 @@
 
 SU35 CLIENT is a Windows desktop Minecraft launcher and profile manager. It keeps each build's mods and configuration separate, searches Modrinth, and includes a small, safety-limited Windows app manager.
 
-## Current status — v0.2.1
+## Current status — v0.2.2
 
 Implemented:
 - Dark desktop interface with animated navigation and a custom SU35 icon.
 - Local Minecraft profiles and independent build folders.
-- Mojang's live version manifest for the current release list; new release versions appear without a launcher code update.
+- Mojang's live version manifest for releases and snapshots; new Minecraft versions appear without a launcher code update. New build profiles default to the latest stable release.
 - Fabric and Vanilla build selection. Fabric loader metadata is installed automatically at first launch.
 - Minecraft launch through `minecraft-launcher-core` using a local/offline profile. This is for single-player and servers that explicitly allow offline accounts; it does not provide a Minecraft licence or online-mode authentication.
 - Modrinth search filtered by the selected Minecraft version and loader, download of compatible release files, per-build .jar enable/disable, and mod removal.
 - Separate mod and config folders for every build.
-- Windows startup manager: enable/disable/remove entries in the current user's Run registry key. Machine-wide entries are shown read-only so a per-user app does not attempt privileged system changes.
+- Windows startup manager: enable/disable/remove entries in the current user's Run registry key; the list loads automatically when System opens. Machine-wide entries are shown read-only so a per-user app does not attempt privileged system changes.
 - Optional SU35 autostart with Windows.
 - Windows app manager for a limited allow-list of ordinary desktop apps (common browsers, NVIDIA desktop UI, Discord, Steam, Spotify, Telegram, Teams, Zoom). It requests a normal window close and does not force-kill Windows services, driver processes, or arbitrary programs.
 - Optional graceful closing of selected supported apps before Minecraft starts.
@@ -24,7 +24,7 @@ Not implemented:
 - Microsoft account authentication and Ely.by authentication. The account cards are setup information only; no false logged-in state is shown. A real Microsoft OAuth integration requires a registered public-client application ID and its authorized OAuth configuration.
 - Forge and NeoForge installation. Current game launch supports Vanilla and Fabric.
 - Full compatibility analysis for arbitrary third-party mod files.
-- Automatic update delivery is not considered verified until a versioned GitHub Release contains the electron-builder update metadata and installer assets.
+- GitHub Releases publish the installer and electron-builder update metadata. Installed copies check for updates automatically and install downloaded updates after restart.
 
 ## Requirements
 
