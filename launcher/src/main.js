@@ -171,6 +171,9 @@ app.whenReady().then(() => {
       if (readState().settings.autoUpdates) autoUpdater.checkForUpdates().catch(error => sendUpdateState({ status: 'error', message: error.message }));
     }, 7000);
   }
+  if (app.isPackaged && autoUpdater) setInterval(() => {
+    if (readState().settings.autoUpdates) autoUpdater.checkForUpdates().catch(error => sendUpdateState({ status: 'error', message: error.message }));
+  }, 4 * 60 * 60 * 1000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
