@@ -1,31 +1,36 @@
 # SU35 CLIENT
 
-SU35 CLIENT is a Windows desktop companion for managing local Minecraft profiles and `.jar` mods. The desktop installer is an NSIS Setup with a branded app icon, a desktop shortcut, a Start Menu shortcut, and a selectable per-user install location.
+SU35 CLIENT is a Windows desktop Minecraft launcher and profile manager. It keeps each build's mods and configuration separate, searches Modrinth, and includes a small, safety-limited Windows app manager.
 
-## Current status — v0.1.1
+## Current status — v0.2.1
 
 Implemented:
-- Dark desktop UI with animated screen transitions and one shared hover/press motion system.
-- Home, Builds, Mods, Settings, and Profile screens.
-- Local profile name and settings persisted outside the install directory.
-- Create, copy, rename, select, and delete local build profiles (deletion requires confirmation).
-- Each build has its own `mods/` and `config/` folder.
-- Scan the selected profile's `mods` directory and enable/disable `.jar` files by renaming them to `.jar.disabled`.
-- Open the data root, all build folders, the current build folder, the current mods folder, backups, downloads, and logs from Settings.
-- One-time migration of settings from the previous Electron user-data location.
-- PLAY handoff to the installed official Minecraft Launcher, or opening the official download page if it is not installed.
-- NSIS Setup with a forced desktop shortcut and Start Menu shortcut. Uninstaller removes shortcuts but preserves user data.
+- Dark desktop interface with animated navigation and a custom SU35 icon.
+- Local Minecraft profiles and independent build folders.
+- Mojang's live version manifest for the current release list; new release versions appear without a launcher code update.
+- Fabric and Vanilla build selection. Fabric loader metadata is installed automatically at first launch.
+- Minecraft launch through `minecraft-launcher-core` using a local/offline profile. This is for single-player and servers that explicitly allow offline accounts; it does not provide a Minecraft licence or online-mode authentication.
+- Modrinth search filtered by the selected Minecraft version and loader, download of compatible release files, per-build .jar enable/disable, and mod removal.
+- Separate mod and config folders for every build.
+- Windows startup manager: enable/disable/remove entries in the current user's Run registry key. Machine-wide entries are shown read-only so a per-user app does not attempt privileged system changes.
+- Optional SU35 autostart with Windows.
+- Windows app manager for a limited allow-list of ordinary desktop apps (common browsers, NVIDIA desktop UI, Discord, Steam, Spotify, Telegram, Teams, Zoom). It requests a normal window close and does not force-kill Windows services, driver processes, or arbitrary programs.
+- Optional graceful closing of selected supported apps before Minecraft starts.
+- Quick exit button and a confirmed "Close SU35 CLIENT" action.
+- App settings, profiles, builds, downloads, logs, backups and mods stored outside the install directory.
+- GitHub Actions Windows installer build.
 
-Not yet implemented:
-- Microsoft OAuth login inside SU35.
-- Direct authenticated game process launch, Fabric/Forge installation, downloading game assets/libraries, and mod compatibility verification.
-- Automatic self-updater and tray mode.
-
-The app deliberately does not collect Microsoft passwords or fabricate a successful game-launch state. Complete Microsoft sign-in and start the selected game installation in the official Minecraft Launcher.
+Not implemented:
+- Microsoft account authentication and Ely.by authentication. The account cards are setup information only; no false logged-in state is shown. A real Microsoft OAuth integration requires a registered public-client application ID and its authorized OAuth configuration.
+- Forge and NeoForge installation. Current game launch supports Vanilla and Fabric.
+- Full compatibility analysis for arbitrary third-party mod files.
+- Automatic update delivery is not considered verified until a versioned GitHub Release contains the electron-builder update metadata and installer assets.
 
 ## Requirements
+
 - Windows 10/11 x64
 - Node.js 22 or newer for development
+- Java runtime for Minecraft. If the required runtime is absent, the game launcher may report a Java/runtime error.
 
 ## Run locally
 
@@ -41,25 +46,33 @@ npm install
 npm run dist:win
 ```
 
-The NSIS installer is written to `dist/`. It installs per-user by default (under the current Windows user's Local AppData), offers an install-location picker, creates desktop and Start Menu shortcuts, and starts the app when Setup finishes.
+The NSIS installer is written to `dist/`. It installs per-user by default, offers an install-location picker, creates desktop and Start Menu shortcuts, and starts the app when Setup finishes.
 
 ## Where files are stored
 
-**Program files (installed by Setup):**
-- Default per-user location: `%LOCALAPPDATA%\\Programs\\SU35 CLIENT\\`
-- The Setup lets the user choose a different installation location.
-- App files and the executable live here. Do not put mods in this folder because an app update or reinstall may replace program files.
+**Program files:**
+- Default: `%LOCALAPPDATA%\Programs\SU35 CLIENT\`
+- The installer allows a different installation location.
 
 **Persistent user data (not removed by uninstall):**
-- Root: `%APPDATA%\\SU35 Client\\`
-- Settings/profile: `%APPDATA%\\SU35 Client\\settings.json`
-- Builds: `%APPDATA%\\SU35 Client\\instances\\<build-id>\\`
-- Mods for each build: `%APPDATA%\\SU35 Client\\instances\\<build-id>\\mods\\`
-- Per-build config: `%APPDATA%\\SU35 Client\\instances\\<build-id>\\config\\`
-- Backups, downloads, and logs: matching `backups\\`, `downloads\\`, and `logs\\` folders under the data root.
+- Root: `%APPDATA%\SU35 Client\`
+- Settings/profile: `settings.json`
+- Builds: `instances\<build-id>\`
+- Mods: `instances\<build-id>\mods\`
+- Config: `instances\<build-id>\config\`
+- Backups, downloads and logs: `backups\`, `downloads\`, `logs\`
 
-In the app, open **Settings → Builds** to open build folders or the selected build's mods folder. Open **Settings → Additional** to open the full data root and the backups/downloads/logs folders. The data root contains a `README.txt` guide as well.
+## System page
+
+Open **Система** in the sidebar:
+- **Автозапуск SU35** toggles the current user's startup entry.
+- **Программы в автозапуске** can enable, disable or remove current-user entries. Machine-wide entries are read-only.
+- **Браузеры и приложения** lists only supported desktop programs. **Закрыть** requests a normal close; it never uses force termination. The switch chooses which programs SU35 should ask to close before starting Minecraft.
+- **Закрывать перед запуском Minecraft** enables or disables that optional step.
+- The top-right **×** button and the exit control on the System page close SU35 after confirmation.
+
+Closing an app may display that app's own save/confirmation prompt. SU35 does not bypass those prompts.
 
 ## GitHub Actions
 
-Pushing launcher changes to `main` triggers **Build SU35 CLIENT (Windows)**. The workflow builds a Windows installer and uploads it as an Actions artifact. You can also start it manually from the Actions page.
+Pushing changes under `launcher/` to `main` triggers **Build SU35 CLIENT (Windows)**. The workflow validates JavaScript syntax, builds the installer, and uploads the EXE as a workflow artifact.
