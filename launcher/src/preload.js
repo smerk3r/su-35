@@ -3,6 +3,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 const invoke = (channel, payload) => ipcRenderer.invoke(channel, payload);
 contextBridge.exposeInMainWorld('su35', {
   getState: () => invoke('state:get'),
+  openCompanion: () => invoke('companion:open'),
+  getCompanionData: () => invoke('companion:data'),
+  openCompanionFolder: folder => invoke('companion:open-folder', folder),
   updateSettings: patch => invoke('state:update-settings', patch),
   updateProfile: profile => invoke('profile:update', profile),
   selectBuild: id => invoke('build:select', id),
