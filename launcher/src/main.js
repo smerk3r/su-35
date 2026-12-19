@@ -229,12 +229,19 @@ handle('build:select', (id) => {
   return { build: selectedBuild(state), mods: listModsFor(id) };
 });
 
-handle('build:create', (name) => {
+handle('build:create', async (name) => {
   const clean = String(name || '').trim().slice(0, 32);
   if (!clean) throw new Error('Введи название сборки.');
   const state = readState();
   const id = `build_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-  const build = { id, name: clean, version: '1.21.11', loader: 'Fabric', createdAt: new Date().toISOString() };
+  let initialVersion = '1.21.11';
+  try {
+    const manifest = cachedVersions.data ? { versions: cachedVersions.data } : await fetchJson('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
+    const latestRelease = manifest.versions.find(version => version.id === manifest.latest?.release)
+      || manifest.versions.find(version => version.type === 'release');
+    if (latestRelease?.id) initialVersion = latestRelease.id;
+  } catch { /* use the known-compatible default when Mojang is unreachable */ }
+  const build = { id, name: clean, version: initialVersion, loader: 'Fabric', createdAt: new Date().toISOString() };
   state.builds.push(build);
   state.selectedBuildId = id;
   writeState(state);
@@ -389,7 +396,7 @@ async function fetchJson(url) {
 }
 
 function safeModFilename(name) {
-  const cleaned = path.basename(String(name || '')).replace(/[<>:"/\\\\|?*\\x00-\\x1F]/g, '_').trim();
+  const cleaned = path.basename(String(name || '')).replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim();
   if (!cleaned || !cleaned.toLowerCase().endsWith('.jar')) throw new Error('Modrinth вернул некорректное имя .jar-файла.');
   return cleaned.slice(0, 180);
 }
@@ -512,7 +519,7 @@ handle('game:launch-build', async (buildId) => {
   const options = {
     authorization: Authenticator.getAuth(nickname),
     root: gameRoot,
-    version: { number: build.version, type: 'release', ...(customVersion ? { custom: customVersion } : {}) },
+    version: { number: build.version, type: cachedVersions.data?.find(version => version.id === build.version)?.type || 'release', ...(customVersion ? { custom: customVersion } : {}) },
     memory: { min: '1024M', max: maxMemory + 'M' },
     overrides: { detached: true }
   };
