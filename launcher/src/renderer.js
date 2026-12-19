@@ -213,15 +213,36 @@ function renderProfile() {
 }
 
 function renderSystem() {
-  const startup = startupEntries.length ? startupEntries.map(item => `<div class="panel system-row"><div class="system-row-copy"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.scope || (item.enabled ? 'Автозапуск' : 'Отключено'))} · ${escapeHtml(item.command || '')}</small></div><span class="build-tag">${item.enabled ? 'ВКЛЮЧЕНО' : 'ОТКЛЮЧЕНО'}</span><div class="system-row-actions">${item.enabled ? `<button class="outline-btn interactive" data-action="startup-disable" data-id="${escapeHtml(item.id)}">Отключить</button>` : `<button class="outline-btn interactive" data-action="startup-enable" data-id="${escapeHtml(item.id)}">Включить</button>`}<button class="danger-btn interactive" data-action="startup-remove" data-id="${escapeHtml(item.id)}">Удалить</button></div></div>`).join('') : '<div class="panel empty-state"><h3>Записей пока нет</h3><p>Нажми «Обновить список», чтобы прочитать автозапуск Windows.</p></div>';
-  const processes = processEntries.slice(0, 100).map(item => `<div class="panel system-row"><div class="process-mark">${escapeHtml(item.name.slice(0,2).toUpperCase())}</div><div class="system-row-copy"><b>${escapeHtml(item.name)}</b><small>PID ${item.pid} · ${(item.memory / 1024 / 1024).toFixed(0)} MB · ${escapeHtml(item.path)}</small></div>${item.isGame ? '<span class="selected-pill">MINECRAFT</span>' : ''}<button class="danger-btn interactive" data-action="stop-process" data-pid="${item.pid}" data-name="${escapeHtml(item.name)}">Завершить</button></div>`).join('') || '<div class="panel empty-state"><h3>Список процессов пуст</h3><p>Нажми «Обновить процессы».</p></div>';
-  return `${pageHead('ИНСТРУМЕНТЫ WINDOWS', 'Система', 'Управляй автозапуском и завершай приложения. Закрытие процесса может привести к потере несохранённых данных.')}
+  const startup = startupEntries.length ? startupEntries.map(item => {
+    const controls = item.editable
+      ? `<div class="system-row-actions">${item.enabled
+          ? `<button class="outline-btn interactive" data-action="startup-disable" data-id="${escapeHtml(item.id)}">Отключить</button>`
+          : `<button class="outline-btn interactive" data-action="startup-enable" data-id="${escapeHtml(item.id)}">Включить</button>`}
+        <button class="danger-btn interactive" data-action="startup-remove" data-id="${escapeHtml(item.id)}">Удалить</button></div>`
+      : '<span class="build-tag">ТОЛЬКО ПРОСМОТР</span>';
+    return `<div class="panel system-row"><div class="system-row-copy"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.scope || (item.enabled ? 'Автозапуск' : 'Отключено'))} · ${escapeHtml(item.command || '')}</small></div><span class="build-tag">${item.enabled ? 'ВКЛЮЧЕНО' : 'ОТКЛЮЧЕНО'}</span>${controls}</div>`;
+  }).join('') : '<div class="panel empty-state"><h3>Записей пока нет</h3><p>Нажми «Обновить список», чтобы прочитать автозапуск Windows.</p></div>';
+
+  const processes = processEntries.length ? processEntries.map(item => {
+    const count = item.pids?.length || 0;
+    const summary = item.isRunning
+      ? `${count} процесс(ов) · ${(item.memory / 1024 / 1024).toFixed(0)} MB · ${escapeHtml(item.path)}`
+      : 'Сейчас не запущено · сохранено для автозакрытия';
+    const closeToggle = `<button class="switch interactive process-auto-close ${item.autoClose ? 'on' : ''}" role="switch" aria-checked="${Boolean(item.autoClose)}" aria-label="Автозакрытие ${escapeHtml(item.name)}" data-action="toggle-process-autoclose" data-exe="${escapeHtml(item.exeName)}"></button>`;
+    const stopButton = item.isRunning
+      ? `<button class="danger-btn interactive" data-action="stop-process" data-exe="${escapeHtml(item.exeName)}" data-name="${escapeHtml(item.name)}">Закрыть</button>`
+      : '';
+    return `<div class="panel system-row"><div class="process-mark">${escapeHtml(item.name.slice(0,2).toUpperCase())}</div><div class="system-row-copy"><b>${escapeHtml(item.name)}</b><small>${summary}</small></div><div class="process-row-actions">${closeToggle}${stopButton}</div></div>`;
+  }).join('') : '<div class="panel empty-state"><h3>Поддерживаемые приложения не найдены</h3><p>SU35 показывает только браузеры, приложения NVIDIA и несколько обычных программ. Системные службы и процессы драйверов скрыты.</p></div>';
+
+  return `${pageHead('ИНСТРУМЕНТЫ WINDOWS', 'Система', 'Управляй автозапуском и пользовательскими приложениями. SU35 закрывает выбранные программы обычным способом, не завершает драйверы и службы Windows.')}
     <div class="panel system-feature"><div><h2>Автозапуск SU35</h2><p>Разрешить SU35 CLIENT запускаться вместе с Windows.</p></div>${switchHtml('startWithWindows', Boolean(appState.settings.startWithWindows), 'Автозапуск SU35')}</div>
-    <div class="system-section-head"><div><h2>Программы в автозапуске</h2><p>Отключение можно отменить кнопкой «Включить». «Удалить» удаляет запись из реестра.</p></div><button class="outline-btn interactive" data-action="refresh-startup">Обновить список</button></div>
+    <div class="panel system-feature"><div><h2>Закрывать перед запуском Minecraft</h2><p>Закрывать только приложения, отмеченные переключателем ниже. Приложения запрашивают сохранение данных самостоятельно.</p></div>${switchHtml('autoCloseBeforeLaunch', Boolean(appState.settings.autoCloseBeforeLaunch), 'Закрывать выбранные приложения')}</div>
+    <div class="system-section-head"><div><h2>Программы в автозапуске</h2><p>Для пользовательских записей можно включать, отключать и удалять. Записи всех пользователей Windows показаны только для просмотра.</p></div><button class="outline-btn interactive" data-action="refresh-startup">Обновить список</button></div>
     <div class="system-list">${startup}</div>
-    <div class="system-section-head"><div><h2>Запущенные приложения</h2><p>Показываются приложения с доступным путём к файлу. Системные процессы Windows скрыты.</p></div><button class="outline-btn interactive" data-action="refresh-processes">Обновить процессы</button></div>
+    <div class="system-section-head"><div><h2>Браузеры и приложения</h2><p>Переключатель справа добавляет приложение в список автозакрытия перед игрой. Кнопка «Закрыть» отправляет обычный запрос закрытия; принудительное завершение не используется.</p></div><button class="outline-btn interactive" data-action="refresh-processes">Обновить список</button></div>
     <div class="system-list">${processes}</div>
-    <div class="panel system-exit"><div><b>Закрыть SU35 CLIENT</b><small>Сначала дождись завершения загрузок и сохранения настроек.</small></div><button class="danger-btn interactive" data-action="quit-app">Закрыть приложение</button></div>`;
+    <div class="panel system-exit"><div><b>Закрыть SU35 CLIENT</b><small>Настройки сохраняются автоматически. Игра, если она уже запущена, продолжит работать.</small></div><button class="danger-btn interactive" data-action="quit-app">Закрыть приложение</button></div>`;
 }
 
 function renderScreen() {
@@ -346,7 +367,13 @@ async function handleAction(action, target) {
       await modal({ title: provider + ' — настройка', message, confirmText: 'Понятно' }); return;
     }
     case 'refresh-startup': startupEntries = (await callApi('listStartup')).items || []; renderScreen(); toast('Список автозапуска обновлён.'); return;
-    case 'refresh-processes': processEntries = await callApi('listProcesses'); renderScreen(); toast('Список процессов обновлён.'); return;
+    case 'refresh-processes': processEntries = await callApi('listProcesses'); renderScreen(); toast('Список приложений обновлён.'); return;
+    case 'toggle-process-autoclose': {
+      processEntries = await callApi('setProcessAutoClose', { exeName: target.dataset.exe, enabled: target.getAttribute('aria-checked') !== 'true' });
+      renderScreen();
+      toast(target.getAttribute('aria-checked') === 'true' ? 'Автозакрытие отключено.' : 'Приложение будет закрываться перед запуском игры.');
+      return;
+    }
     case 'startup-disable': case 'startup-enable': case 'startup-remove': {
       const actionName = action === 'startup-disable' ? 'disable' : action === 'startup-enable' ? 'enable' : 'remove';
       if (actionName === 'remove') {
@@ -359,8 +386,8 @@ async function handleAction(action, target) {
     case 'stop-process': {
       const yes = await modal({ title: 'Завершить приложение?', message: 'Закрыть ' + (target.dataset.name || 'процесс') + '? Несохранённые данные могут потеряться.', danger: true, confirmText: 'Завершить' });
       if (!yes) return;
-      await callApi('stopProcess', Number(target.dataset.pid));
-      processEntries = await callApi('listProcesses'); renderScreen(); toast('Процесс завершён.'); return;
+      const result = await callApi('stopProcess', target.dataset.exe);
+      processEntries = await callApi('listProcesses'); renderScreen(); toast(result.message || 'Приложение закрыто.'); return;
     }
     case 'quit-app': {
       const yes = await modal({ title: 'Закрыть SU35 CLIENT?', message: 'Окно лаунчера будет закрыто.', danger: true, confirmText: 'Закрыть' });
