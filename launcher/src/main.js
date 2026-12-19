@@ -889,7 +889,7 @@ function listSkinLibrary() {
   const dir = paths().skins;
   fs.mkdirSync(dir, { recursive: true });
   const selectedId = readSkinSelection();
-  const items = fs.readdirSync(dir).filter(name => /^skin_[a-f0-9-]{8,80}\.png$/i.test(name)).map(name => {
+  const items = fs.readdirSync(dir).filter(name => /^skin_[a-f0-9-]{36}_[a-zA-Z0-9а-яА-Я_-]{1,40}\.png$/i.test(name)).map(name => {
     try {
       const file = path.join(dir, name);
       const { width, height } = readPngSkin(file);
@@ -955,7 +955,7 @@ const AUDIO_EXTENSIONS = new Set(['.mp3','.wav','.ogg','.m4a','.flac']);
 function listMusic() {
   const dir = paths().music;
   fs.mkdirSync(dir, { recursive: true });
-  return fs.readdirSync(dir).filter(name => /^track_[a-f0-9-]{8,80}\.[a-z0-9]+$/i.test(name)).map(name => {
+  return fs.readdirSync(dir).filter(name => /^track_[a-f0-9-]{36}_[a-zA-Z0-9а-яА-Я _-]{1,48}\.(mp3|wav|ogg|m4a|flac)$/i.test(name)).map(name => {
     const file = path.join(dir, name), stat = fs.statSync(file);
     return { id: name, name: name.replace(/^track_[a-f0-9-]+_?/i, '').replace(/\.[^.]+$/, ''), size: stat.size };
   }).sort((a,b) => a.name.localeCompare(b.name));
