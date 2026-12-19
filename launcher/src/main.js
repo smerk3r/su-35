@@ -954,6 +954,36 @@ handle('skin:delete', (id) => {
 });
 handle('skin:clear', () => { writeSkinSelection(null); return { exists: false }; });
 
+handle('skin:tlauncher-import', async (nickname) => {
+  const clean = String(nickname || '').trim();
+  if (!/^[a-zA-Z0-9_]{3,16}$/.test(clean)) throw new Error('Введи корректный никнейм TLauncher (3–16 символов: латиница, цифры и _).');
+  const profileUrl = 'https://auth.tlauncher.org/skin/profile/texture/login/' + encodeURIComponent(clean);
+  let skinUrl = '';
+  try {
+    const profileResponse = await fetch(profileUrl, { headers: { 'User-Agent': 'SU35-CLIENT/0.2.5' }, signal: AbortSignal.timeout(15000) });
+    if (profileResponse.ok) {
+      const profile = await profileResponse.json();
+      skinUrl = profile?.SKIN?.url || profile?.skin?.url || '';
+    }
+  } catch { /* use public texture URL fallback */ }
+  if (!skinUrl) skinUrl = 'https://auth.tlauncher.org/skin/fileservice/skins/skin_' + encodeURIComponent(clean) + '.png';
+  const parsed = new URL(skinUrl);
+  if (parsed.protocol !== 'https:' || parsed.hostname !== 'auth.tlauncher.org') throw new Error('TLauncher вернул неподдерживаемый адрес текстуры.');
+  const response = await fetch(parsed.href, { headers: { 'User-Agent': 'SU35-CLIENT/0.2.5' }, signal: AbortSignal.timeout(20000) });
+  if (!response.ok) throw new Error('Скин не найден. Проверь никнейм и убедись, что скин уже установлен в профиле TLauncher.');
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.length > 2 * 1024 * 1024) throw new Error('Файл скина слишком большой.');
+  const tempFile = path.join(paths().skins, '.tlauncher-import-' + crypto.randomUUID() + '.png');
+  fs.writeFileSync(tempFile, bytes);
+  let dimensions;
+  try { dimensions = readPngSkin(tempFile); } catch (error) { fs.rmSync(tempFile, { force: true }); throw error; }
+  const id = 'skin_' + crypto.randomUUID() + '_' + clean + '.png';
+  fs.renameSync(tempFile, path.join(paths().skins, id));
+  writeSkinSelection(id);
+  return { library: listSkinLibrary(), selected: getSelectedSkin(), nickname: clean, width: dimensions.width, height: dimensions.height };
+});
+
+
 const AUDIO_EXTENSIONS = new Set(['.mp3','.wav','.ogg','.m4a','.flac']);
 function listMusic() {
   const dir = paths().music;
