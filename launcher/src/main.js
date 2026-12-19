@@ -17,6 +17,7 @@ function paths() {
     instances: path.join(root, 'instances'),
     backups: path.join(root, 'backups'),
     downloads: path.join(root, 'downloads'),
+    skins: path.join(root, 'skins'),
     logs: path.join(root, 'logs'),
     config: path.join(root, 'settings.json'),
     legacyConfig: path.join(LEGACY_USER_DATA, 'settings.json')
@@ -28,6 +29,7 @@ function defaults() {
     profile: { nickname: 'Player', accountType: 'Локальный профиль' },
     settings: {
       animations: true,
+      language: 'ru',
       sounds: false,
       compactMode: false,
       closeToTray: false,
@@ -45,7 +47,7 @@ function defaults() {
 
 function ensureLayout(state) {
   const p = paths();
-  for (const directory of [p.root, p.instances, p.backups, p.downloads, p.logs]) {
+  for (const directory of [p.root, p.instances, p.backups, p.downloads, p.skins, p.logs]) {
     fs.mkdirSync(directory, { recursive: true });
   }
 
@@ -203,7 +205,8 @@ handle('state:get', () => {
 handle('state:update-settings', (patch) => {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Некорректные настройки.');
   const state = readState();
-  const allowed = ['animations', 'sounds', 'compactMode', 'closeToTray', 'memoryMb', 'fullscreen', 'autoCloseBeforeLaunch'];
+  const allowed = ['animations', 'language', 'sounds', 'compactMode', 'closeToTray', 'memoryMb', 'fullscreen', 'autoCloseBeforeLaunch'];
+  if ('language' in patch && !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(String(patch.language))) throw new Error('Некорректный код языка.');
   for (const key of allowed) if (key in patch) state.settings[key] = patch[key];
   if (typeof patch.gameDirectory === 'string') state.settings.gameDirectory = path.resolve(patch.gameDirectory);
   if (patch.fullscreen !== undefined && mainWindow) mainWindow.setFullScreen(Boolean(patch.fullscreen));
@@ -339,8 +342,11 @@ handle('app:open-folder', async (folder) => {
   return dir;
 });
 handle('app:open-external', (url) => {
-  if (!['https://www.minecraft.net/download', 'https://www.minecraft.net/'].includes(url)) throw new Error('Этот адрес не разрешён.');
-  return shell.openExternal(url);
+  const parsed = new URL(String(url));
+  const minecraftUrl = ['https://www.minecraft.net/download', 'https://www.minecraft.net/'].includes(parsed.href);
+  const tlauncherUrl = parsed.protocol === 'https:' && ['tlauncher.org', 'www.tlauncher.org'].includes(parsed.hostname);
+  if (!minecraftUrl && !tlauncherUrl) throw new Error('Этот адрес не разрешён.');
+  return shell.openExternal(parsed.href);
 });
 handle('game:launch-official', async () => {
   const candidates = [
@@ -847,3 +853,60 @@ handle('app:quit', () => {
   return { closed: true };
 });
 
+
+
+const SKIN_FILE = () => path.join(paths().skins, 'selected.png');
+function getSelectedSkin() {
+  const file = SKIN_FILE();
+  if (!fs.existsSync(file)) return { exists: false };
+  const data = fs.readFileSync(file);
+  if (data.length < 24 || data.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+    throw new Error('Сохранённый файл скина повреждён.');
+  }
+  return {
+    exists: true,
+    name: path.basename(file),
+    width: data.readUInt32BE(16),
+    height: data.readUInt32BE(20),
+    dataUrl: 'data:image/png;base64,' + data.toString('base64')
+  };
+}
+handle('skin:get', getSelectedSkin);
+handle('skin:choose', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Выбери PNG-скин Minecraft',
+    properties: ['openFile'],
+    filters: [{ name: 'PNG skin', extensions: ['png'] }]
+  });
+  if (result.canceled || !result.filePaths[0]) return getSelectedSkin();
+  const source = result.filePaths[0];
+  const stat = fs.statSync(source);
+  if (!stat.isFile() || stat.size > 2 * 1024 * 1024) throw new Error('PNG должен быть меньше 2 МБ.');
+  const data = fs.readFileSync(source);
+  if (data.length < 24 || data.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+    throw new Error('Выбранный файл не является корректным PNG.');
+  }
+  const width = data.readUInt32BE(16);
+  const height = data.readUInt32BE(20);
+  if (!((width === 64 && (height === 32 || height === 64)) || (width === 128 && (height === 64 || height === 128)))) {
+    throw new Error('Поддерживаются стандартные размеры 64×32, 64×64, 128×64 и 128×128.');
+  }
+  fs.mkdirSync(paths().skins, { recursive: true });
+  fs.copyFileSync(source, SKIN_FILE());
+  return getSelectedSkin();
+});
+handle('skin:clear', () => {
+  const file = SKIN_FILE();
+  if (fs.existsSync(file)) fs.unlinkSync(file);
+  return { exists: false };
+});
+handle('i18n:list', async () => {
+  const manifest = await fetchJson('https://raw.githubusercontent.com/smerk3r/su-35/main/launcher/lang/manifest.json');
+  if (!Array.isArray(manifest.languages)) throw new Error('Манифест языков имеет неверный формат.');
+  return manifest.languages.filter(item => /^[a-z]{2,3}(-[A-Z]{2})?$/.test(item.code) && typeof item.name === 'string');
+});
+handle('i18n:pack', async (code) => {
+  const clean = String(code || '');
+  if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(clean)) throw new Error('Некорректный код языка.');
+  return fetchJson('https://raw.githubusercontent.com/smerk3r/su-35/main/launcher/lang/' + clean + '.json');
+});
