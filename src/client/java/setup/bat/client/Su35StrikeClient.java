@@ -23,6 +23,10 @@ public class Su35StrikeClient implements ClientModInitializer {
 
     private static boolean showFps = true;
     private static boolean showCps = true;
+    private static boolean fpsBoostEnabled = false;
+    private static Integer savedRenderDistance;
+    private static Integer savedSimulationDistance;
+    private static Double savedEntityDistance;
     private static boolean previousLeftDown;
     private static boolean previousRightDown;
     private static final Deque<Long> leftClicks = new ArrayDeque<>();
@@ -60,6 +64,28 @@ public class Su35StrikeClient implements ClientModInitializer {
 
             updateClickCounters(client);
         });
+    }
+
+    private static void setFpsBoost(boolean enabled) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.options == null || fpsBoostEnabled == enabled) return;
+        if (enabled) {
+            savedRenderDistance = client.options.renderDistance().get();
+            savedSimulationDistance = client.options.simulationDistance().get();
+            savedEntityDistance = client.options.entityDistanceScaling().get();
+            client.options.renderDistance().set(Math.min(savedRenderDistance, 8));
+            client.options.simulationDistance().set(Math.min(savedSimulationDistance, 5));
+            client.options.entityDistanceScaling().set(Math.min(savedEntityDistance, 0.75D));
+        } else {
+            if (savedRenderDistance != null) client.options.renderDistance().set(savedRenderDistance);
+            if (savedSimulationDistance != null) client.options.simulationDistance().set(savedSimulationDistance);
+            if (savedEntityDistance != null) client.options.entityDistanceScaling().set(savedEntityDistance);
+            savedRenderDistance = null;
+            savedSimulationDistance = null;
+            savedEntityDistance = null;
+        }
+        fpsBoostEnabled = enabled;
+        client.options.save();
     }
 
     private static void updateClickCounters(Minecraft client) {
@@ -137,8 +163,15 @@ public class Su35StrikeClient implements ClientModInitializer {
             ).bounds(center + 4, y, 128, 22).build());
 
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    Component.literal("FPS Boost: " + (fpsBoostEnabled ? "ВКЛ" : "ВЫКЛ")), button -> {
+                        setFpsBoost(!fpsBoostEnabled);
+                        button.setMessage(Component.literal("FPS Boost: " + (fpsBoostEnabled ? "ВКЛ" : "ВЫКЛ")));
+                    }
+            ).bounds(center - 132, y + 28, 264, 22).build());
+
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
                     Component.literal("Закрыть"), button -> onClose()
-            ).bounds(center - 60, height / 2 + 70, 120, 22).build());
+            ).bounds(center - 60, height / 2 + 94, 120, 22).build());
         }
 
         private static Component fpsToggleLabel() {
@@ -154,8 +187,8 @@ public class Su35StrikeClient implements ClientModInitializer {
             renderBackground(graphics, mouseX, mouseY, partialTick);
             graphics.fill(0, 0, width, height, 0xA9080A0D);
             int center = width / 2;
-            graphics.fill(center - 150, height / 2 - 100, center + 150, height / 2 + 108, 0xF011151A);
-            graphics.renderOutline(center - 150, height / 2 - 100, 300, 208, 0xFFD9A36B);
+            graphics.fill(center - 150, height / 2 - 100, center + 150, height / 2 + 132, 0xF011151A);
+            graphics.renderOutline(center - 150, height / 2 - 100, 300, 232, 0xFFD9A36B);
             graphics.drawCenteredString(font, Component.literal("SU35 COMPANION"), center, height / 2 - 78, 0xFFF0C28F);
             graphics.drawCenteredString(font, Component.literal("Игровая панель клиента"), center, height / 2 - 55, 0xFFB8C0C8);
 
@@ -164,7 +197,7 @@ public class Su35StrikeClient implements ClientModInitializer {
             graphics.drawString(font, Component.literal("Игрок: " + playerName), center - 125, height / 2 - 22, 0xFFE7EAED);
             graphics.drawString(font, Component.literal("FPS: " + client.getFps()), center - 125, height / 2 - 4, 0xFFE7EAED);
             graphics.drawString(font, Component.literal("CPS: ЛКМ " + leftClicks.size() + "  ПКМ " + rightClicks.size()), center - 125, height / 2 + 14, 0xFFE7EAED);
-            graphics.drawString(font, Component.literal("Включи или выключи показатели кнопками ниже."), center - 125, height / 2 + 29, 0xFF9CA6B0);
+            graphics.drawString(font, Component.literal("FPS Boost снижает дальность и нагрузку на рендер."), center - 125, height / 2 + 29, 0xFF9CA6B0);
             super.render(graphics, mouseX, mouseY, partialTick);
         }
     }
