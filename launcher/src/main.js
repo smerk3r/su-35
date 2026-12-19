@@ -33,7 +33,10 @@ function defaults() {
       closeToTray: false,
       gameDirectory: path.join(app.getPath('appData'), '.minecraft'),
       memoryMb: 4096,
-      fullscreen: false
+      fullscreen: false,
+      startWithWindows: false,
+      autoCloseBeforeLaunch: false,
+      autoCloseApps: []
     },
     selectedBuildId: 'default',
     builds: [{ id: 'default', name: 'Default', version: '1.21.11', loader: 'Fabric', createdAt: new Date().toISOString() }]
@@ -159,6 +162,11 @@ function createWindow() {
 app.whenReady().then(() => {
   readState();
   createWindow();
+  if (app.isPackaged && autoUpdater) {
+    setTimeout(() => autoUpdater.checkForUpdates().catch(error => {
+      sendUpdateState({ status: 'error', message: error.message });
+    }), 7000);
+  }
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
@@ -176,6 +184,7 @@ handle('state:get', () => {
   const currentBuild = instancePath(state.selectedBuildId);
   return {
     ...state,
+    ownAutostart: Boolean(app.getLoginItemSettings().openAtLogin),
     mods: listModsFor(state.selectedBuildId),
     instanceRoot: p.instances,
     storagePaths: {
@@ -193,7 +202,7 @@ handle('state:get', () => {
 handle('state:update-settings', (patch) => {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Некорректные настройки.');
   const state = readState();
-  const allowed = ['animations', 'sounds', 'compactMode', 'closeToTray', 'memoryMb', 'fullscreen'];
+  const allowed = ['animations', 'sounds', 'compactMode', 'closeToTray', 'memoryMb', 'fullscreen', 'autoCloseBeforeLaunch'];
   for (const key of allowed) if (key in patch) state.settings[key] = patch[key];
   if (typeof patch.gameDirectory === 'string') state.settings.gameDirectory = path.resolve(patch.gameDirectory);
   if (patch.fullscreen !== undefined && mainWindow) mainWindow.setFullScreen(Boolean(patch.fullscreen));
@@ -353,7 +362,7 @@ let updaterDownloaded = false;
 let autoUpdater = null;
 try {
   ({ autoUpdater } = require('electron-updater'));
-  autoUpdater.autoDownload = false;
+  autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('checking-for-update', () => sendUpdateState({ status: 'checking' }));
   autoUpdater.on('update-available', info => { updaterAvailable = true; sendUpdateState({ status: 'available', version: info.version }); });
@@ -497,6 +506,7 @@ handle('game:launch-build', async (buildId) => {
   launcher.on('data', line => {
     try { fs.appendFileSync(path.join(paths().logs, 'minecraft-game.log'), String(line) + '\\n'); } catch {}
   });
+  const autoCloseResult = await closeSelectedAppsBeforeLaunch(state);
   const maxMemory = Math.max(2048, Math.min(16384, Number(state.settings.memoryMb) || 4096));
   const options = {
     authorization: Authenticator.getAuth(nickname),
@@ -510,7 +520,13 @@ handle('game:launch-build', async (buildId) => {
   runningGames.set(child.pid, { pid: child.pid, build: build.name, startedAt: Date.now() });
   child.once('close', () => runningGames.delete(child.pid));
   child.once('error', () => runningGames.delete(child.pid));
-  return { pid: child.pid, message: 'Minecraft запускается. Первая установка может занять несколько минут.' };
+  const closedText = autoCloseResult.closed.length
+    ? ' Закрыты приложения: ' + autoCloseResult.closed.join(', ') + '.'
+    : '';
+  const pendingText = autoCloseResult.requested.length && !autoCloseResult.closed.length
+    ? ' Не все выбранные приложения закрылись автоматически — проверь, нет ли у них диалогов с несохранёнными данными.'
+    : '';
+  return { pid: child.pid, message: 'Minecraft запускается. Первая установка может занять несколько минут.' + closedText + pendingText };
 });
 
 function startupId(key, name) {
@@ -585,26 +601,67 @@ handle('system:startup-action', async ({ id, action } = {}) => {
 const PROTECTED_PROCESSES = new Set([
   'system', 'system idle process', 'registry', 'smss.exe', 'csrss.exe', 'wininit.exe',
   'services.exe', 'lsass.exe', 'winlogon.exe', 'svchost.exe', 'dwm.exe', 'fontdrvhost.exe',
-  'memory compression', 'secure system', 'sihost.exe'
+  'memory compression', 'secure system', 'sihost.exe',
+  'nvcontainer.exe', 'nvdisplay.container.exe', 'nvsphelper64.exe'
 ]);
-handle('system:process-list', async () => {
+async function listRunningProcesses() {
   if (process.platform !== 'win32') throw new Error('Список процессов доступен только в Windows.');
   const script = "$ErrorActionPreference='SilentlyContinue'; Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ProcessId -ne " + process.pid + " } | Select-Object ProcessId,Name,ExecutablePath,CommandLine,WorkingSetSize | ConvertTo-Json -Compress";
   const encoded = Buffer.from(script, 'utf16le').toString('base64');
   const { stdout } = await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 20000 });
   let rows = [];
-  try { const parsed = JSON.parse(stdout.trim() || '[]'); rows = Array.isArray(parsed) ? parsed : [parsed]; } catch { throw new Error('Windows вернула неизвестный формат списка процессов.'); }
+  try { const parsed = JSON.parse(stdout.trim() || '[]'); rows = Array.isArray(parsed) ? parsed : [parsed]; }
+  catch { throw new Error('Windows вернула неизвестный формат списка процессов.'); }
+  const state = readState();
+  const closeSet = new Set((state.settings.autoCloseApps || []).map(name => String(name).toLowerCase()));
   return rows
     .filter(row => row && Number(row.ProcessId) > 0 && !PROTECTED_PROCESSES.has(String(row.Name).toLowerCase()))
-    .map(row => ({
-      pid: Number(row.ProcessId),
-      name: String(row.Name || 'Приложение'),
-      path: String(row.ExecutablePath || ''),
-      memory: Number(row.WorkingSetSize || 0),
-      isGame: runningGames.has(Number(row.ProcessId))
-    }))
+    .map(row => {
+      const exeName = path.basename(String(row.ExecutablePath || row.Name || '')).toLowerCase();
+      return {
+        pid: Number(row.ProcessId),
+        name: String(row.Name || 'Приложение'),
+        exeName,
+        path: String(row.ExecutablePath || ''),
+        memory: Number(row.WorkingSetSize || 0),
+        isGame: runningGames.has(Number(row.ProcessId)),
+        autoClose: closeSet.has(exeName)
+      };
+    })
     .filter(row => row.pid !== process.pid)
     .sort((a, b) => b.memory - a.memory);
+}
+
+async function closeSelectedAppsBeforeLaunch(state) {
+  const requestedNames = new Set((state.settings.autoCloseApps || []).map(name => String(name).toLowerCase()));
+  if (!state.settings.autoCloseBeforeLaunch || requestedNames.size === 0) return { requested: [], closed: [] };
+  const running = await listRunningProcesses();
+  const selected = running.filter(item => requestedNames.has(item.exeName));
+  const closed = [];
+  for (const item of selected) {
+    try {
+      // Ask the app to close normally. Never force-close automatically; unsaved work stays protected.
+      const script = "$ErrorActionPreference='Stop'; $p=Get-Process -Id " + item.pid + " -ErrorAction Stop; if($p.MainWindowHandle -ne 0){[void]$p.CloseMainWindow(); if($p.WaitForExit(3500)){'CLOSED'}else{'STILL_RUNNING'}}else{'NO_WINDOW'}";
+      const encoded = Buffer.from(script, 'utf16le').toString('base64');
+      const { stdout } = await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { windowsHide: true, timeout: 7000 });
+      if (stdout.includes('CLOSED')) closed.push(item.name);
+    } catch { /* game launch continues if a selected app refuses to close */ }
+  }
+  return { requested: selected.map(item => item.name), closed };
+}
+
+handle('system:process-list', listRunningProcesses);
+handle('system:process-autoclose', async ({ exeName, enabled } = {}) => {
+  const cleanName = String(exeName || '').toLowerCase();
+  if (!/^[a-z0-9._ -]{1,128}\\.exe$/.test(cleanName)) throw new Error('Некорректное имя приложения.');
+  const running = await listRunningProcesses();
+  if (!running.some(item => item.exeName === cleanName)) throw new Error('Приложение больше не запущено. Обнови список процессов.');
+  const state = readState();
+  const selected = new Set((state.settings.autoCloseApps || []).map(name => String(name).toLowerCase()));
+  if (enabled) selected.add(cleanName); else selected.delete(cleanName);
+  state.settings.autoCloseApps = [...selected];
+  writeState(state);
+  return listRunningProcesses();
 });
 handle('system:process-stop', async (pidValue) => {
   const pid = Number(pidValue);
