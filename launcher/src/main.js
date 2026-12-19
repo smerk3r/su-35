@@ -1003,3 +1003,26 @@ handle('i18n:pack', async (code) => {
   if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(clean)) throw new Error('Некорректный код языка.');
   return fetchJson('https://raw.githubusercontent.com/smerk3r/su-35/main/launcher/lang/' + clean + '.json');
 });
+
+
+handle('skin:launch-tlauncher', async () => {
+  if (process.platform !== 'win32') {
+    await shell.openExternal('https://tlauncher.org/');
+    return { opened: false, message: 'Открыл официальный сайт TLauncher.' };
+  }
+  const candidates = [
+    path.join(app.getPath('appData'), '.tlauncher', 'TLauncher.exe'),
+    path.join(app.getPath('appData'), 'TLauncher', 'TLauncher.exe'),
+    path.join(process.env.LOCALAPPDATA || '', 'Programs', 'TLauncher', 'TLauncher.exe'),
+    path.join(process.env.ProgramFiles || 'C:\\Program Files', 'TLauncher', 'TLauncher.exe'),
+    path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'TLauncher', 'TLauncher.exe')
+  ];
+  const executable = candidates.find(file => file && fs.existsSync(file));
+  if (!executable) {
+    await shell.openExternal('https://tlauncher.org/');
+    return { opened: false, message: 'TLauncher не найден. Открыл официальный сайт.' };
+  }
+  const error = await shell.openPath(executable);
+  if (error) throw new Error(error);
+  return { opened: true, message: 'TLauncher открыт. Войди в свой аккаунт и запускай версию с отметкой TL.' };
+});
