@@ -78,7 +78,7 @@ jobs:
         working-directory: launcher
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run dist:win
+        run: npm run dist:win -- --publish always
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
