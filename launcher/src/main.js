@@ -4,13 +4,22 @@ const path = require('node:path');
 
 let mainWindow;
 const PRODUCT_DIR = 'SU35 Client';
+const LEGACY_USER_DATA = app.getPath('userData');
+const PRODUCT_DATA_ROOT = path.join(app.getPath('appData'), PRODUCT_DIR);
+
+// Keep all persistent SU35 data together and outside the install directory.
+app.setPath('userData', PRODUCT_DATA_ROOT);
 
 function paths() {
-  const root = path.join(app.getPath('appData'), PRODUCT_DIR);
+  const root = PRODUCT_DATA_ROOT;
   return {
     root,
     instances: path.join(root, 'instances'),
-    config: path.join(app.getPath('userData'), 'settings.json')
+    backups: path.join(root, 'backups'),
+    downloads: path.join(root, 'downloads'),
+    logs: path.join(root, 'logs'),
+    config: path.join(root, 'settings.json'),
+    legacyConfig: path.join(LEGACY_USER_DATA, 'settings.json')
   };
 }
 
@@ -33,7 +42,26 @@ function defaults() {
 
 function ensureLayout(state) {
   const p = paths();
-  fs.mkdirSync(p.instances, { recursive: true });
+  for (const directory of [p.root, p.instances, p.backups, p.downloads, p.logs]) {
+    fs.mkdirSync(directory, { recursive: true });
+  }
+
+  const guidePath = path.join(p.root, 'README.txt');
+  if (!fs.existsSync(guidePath)) {
+    fs.writeFileSync(guidePath, [
+      'SU35 CLIENT — ПАПКА ДАННЫХ',
+      '',
+      'settings.json       — настройки и профиль клиента',
+      'instances\\<id>\\mods — моды конкретной сборки (.jar)',
+      'instances\\<id>\\config — конфигурация конкретной сборки',
+      'backups             — резервные копии',
+      'downloads           — загруженные файлы',
+      'logs                — журналы работы',
+      '',
+      'Папка программы устанавливается отдельно. Не удаляйте эту папку, если хотите сохранить моды и сборки.'
+    ].join('\\r\\n'), 'utf8');
+  }
+
   for (const build of state.builds) {
     const dir = instancePath(build.id);
     fs.mkdirSync(path.join(dir, 'mods'), { recursive: true });
@@ -49,6 +77,21 @@ function instancePath(id) {
 function readState() {
   const p = paths();
   fs.mkdirSync(path.dirname(p.config), { recursive: true });
+
+  // One-time migration from the earlier Electron userData location.
+  if (!fs.existsSync(p.config)) {
+    const legacyCandidates = [
+      p.legacyConfig,
+      path.join(app.getPath('appData'), 'su35-client', 'settings.json'),
+      path.join(app.getPath('appData'), 'SU35 CLIENT', 'settings.json')
+    ].filter(Boolean);
+    const legacyConfig = legacyCandidates.find(candidate =>
+      path.resolve(candidate).toLowerCase() !== path.resolve(p.config).toLowerCase()
+      && fs.existsSync(candidate)
+    );
+    if (legacyConfig) fs.copyFileSync(legacyConfig, p.config);
+  }
+
   let state = defaults();
   try {
     const saved = JSON.parse(fs.readFileSync(p.config, 'utf8'));
@@ -129,7 +172,22 @@ function handle(channel, fn) {
 
 handle('state:get', () => {
   const state = readState();
-  return { ...state, mods: listModsFor(state.selectedBuildId), instanceRoot: paths().instances };
+  const p = paths();
+  const currentBuild = instancePath(state.selectedBuildId);
+  return {
+    ...state,
+    mods: listModsFor(state.selectedBuildId),
+    instanceRoot: p.instances,
+    storagePaths: {
+      root: p.root,
+      instances: p.instances,
+      currentBuild,
+      currentMods: path.join(currentBuild, 'mods'),
+      backups: p.backups,
+      downloads: p.downloads,
+      logs: p.logs
+    }
+  };
 });
 
 handle('state:update-settings', (patch) => {
@@ -246,11 +304,22 @@ handle('game:open-directory', async () => {
   return shell.openPath(dir);
 });
 handle('app:open-folder', async (folder) => {
-  const allowed = { instances: paths().instances, data: app.getPath('userData') };
+  const p = paths();
+  const allowed = {
+    instances: p.instances,
+    data: p.root,
+    currentBuild: instancePath(readState().selectedBuildId),
+    currentMods: path.join(instancePath(readState().selectedBuildId), 'mods'),
+    backups: p.backups,
+    downloads: p.downloads,
+    logs: p.logs
+  };
   const dir = allowed[folder];
   if (!dir) throw new Error('Папка не разрешена.');
   fs.mkdirSync(dir, { recursive: true });
-  return shell.openPath(dir);
+  const error = await shell.openPath(dir);
+  if (error) throw new Error(error);
+  return dir;
 });
 handle('app:open-external', (url) => {
   if (!['https://www.minecraft.net/download', 'https://www.minecraft.net/'].includes(url)) throw new Error('Этот адрес не разрешён.');
