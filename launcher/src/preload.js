@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('su35', {
   chooseSkin: () => invoke('skin:choose'),
   selectSkin: id => invoke('skin:select', id),
   deleteSkin: id => invoke('skin:delete', id),
+  launchTLauncher: () => invoke('skin:launch-tlauncher'),
   clearSkin: () => invoke('skin:clear'),
   listMusic: () => invoke('music:list'),
   chooseMusic: () => invoke('music:choose'),
