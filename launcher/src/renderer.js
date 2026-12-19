@@ -147,15 +147,21 @@ function renderSettingsContent() {
     body += settingRow('Текущий профиль', 'Локальный никнейм интерфейса. Это не Microsoft-авторизация.', `<button class="outline-btn interactive" data-screen="profile">Открыть профиль</button>`);
     body += `<div class="warning-box">Вход Microsoft и хранение токенов в этой версии не реализованы. Для защиты аккаунта авторизация и запуск выполняются в официальном Minecraft Launcher.</div>`;
   } else if (settingsCategory === 'Сборки') {
-    body += settingRow('Папка сборок', 'Локальные конфигурации SU35 хранятся отдельно от официальной папки игры.', `<button class="outline-btn interactive" data-action="open-instances-folder">Открыть папку</button>`);
+    body += settingRow('Все сборки', 'Папка со всеми профилями SU35 CLIENT.', `<button class="outline-btn interactive" data-action="open-instances-folder">Открыть папку</button>`);
+    body += settingRow('Текущая сборка', 'Корневая папка активного профиля: моды и конфигурации.', `<button class="outline-btn interactive" data-action="open-current-build-folder">Открыть папку</button>`);
+    body += settingRow('Моды текущей сборки', 'Сюда помещай файлы .jar для выбранного профиля.', `<button class="outline-btn interactive" data-action="open-current-mods-folder">Открыть папку модов</button>`);
     body += settingRow('Количество сборок', 'Создавай независимые профили для разных конфигураций.', `<span class="build-tag">${appState.builds.length}</span>`);
   } else if (settingsCategory === 'Обновления') {
     body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v0.1.0</span>`);
     body += settingRow('Проверить обновления', 'Откроет страницу проекта. Автоматический updater пока не подключён.', `<button class="outline-btn interactive" data-action="check-updates">Проверить</button>`);
   } else {
-    body += settingRow('Папка данных клиента', 'Настройки и служебные данные хранятся в профиле пользователя Windows.', `<button class="outline-btn interactive" data-action="open-data-folder">Открыть</button>`);
+    body += settingRow('Главная папка SU35', 'Здесь хранятся настройки, сборки, моды, загрузки, резервные копии и логи.', `<button class="primary-btn interactive" data-action="open-data-folder">Открыть папку данных</button>`);
+    body += `<div class="storage-path panel"><div class="tile-label">ПУТЬ К ДАННЫМ</div><code>${escapeHtml(appState.storagePaths?.root || '')}</code></div>`;
+    body += settingRow('Резервные копии', 'Папка для резервных копий сборок и конфигураций.', `<button class="outline-btn interactive" data-action="open-backups-folder">Открыть</button>`);
+    body += settingRow('Загрузки', 'Файлы, которые клиент будет скачивать в будущем.', `<button class="outline-btn interactive" data-action="open-downloads-folder">Открыть</button>`);
+    body += settingRow('Логи', 'Журналы работы приложения.', `<button class="outline-btn interactive" data-action="open-logs-folder">Открыть</button>`);
     body += settingRow('Сброс настроек', 'Вернуть параметры интерфейса к значениям по умолчанию.', `<button class="danger-btn interactive" data-action="reset-settings">Сбросить</button>`);
-    body += `<div class="warning-box">Не удаляй папки сборок вручную, пока приложение работает. Удаление сборки внутри SU35 запрашивает подтверждение.</div>`;
+    body += `<div class="warning-box">Папка данных находится отдельно от папки установки. Удаление SU35 CLIENT не удаляет моды, сборки и настройки.</div>`;
   }
   return `<div class="settings-content panel"><h2 class="settings-section-title">${settingsCategory}</h2><p class="settings-section-sub">Параметры SU35 CLIENT</p>${body}</div>`;
 }
@@ -273,12 +279,20 @@ async function handleAction(action, target) {
       return;
     }
     case 'open-game-folder': await callApi('openGameDirectory'); return;
-    case 'open-instances-folder': {
-      const pathText = appState.instanceRoot;
-      // The instances path is opened by asking the main process to open the mods directory for this build.
-      await callApi('openFolder', 'instances'); toast(`Папка сборок открыта: ${pathText}`); return;
-    }
-    case 'open-data-folder': await callApi('openFolder', 'data'); return toast('Папка данных клиента открыта.');
+    case 'open-instances-folder':
+      await callApi('openFolder', 'instances'); return toast('Папка всех сборок открыта.');
+    case 'open-current-build-folder':
+      await callApi('openFolder', 'currentBuild'); return toast('Папка текущей сборки открыта.');
+    case 'open-current-mods-folder':
+      await callApi('openFolder', 'currentMods'); return toast('Папка модов текущей сборки открыта.');
+    case 'open-backups-folder':
+      await callApi('openFolder', 'backups'); return toast('Папка резервных копий открыта.');
+    case 'open-downloads-folder':
+      await callApi('openFolder', 'downloads'); return toast('Папка загрузок открыта.');
+    case 'open-logs-folder':
+      await callApi('openFolder', 'logs'); return toast('Папка логов открыта.');
+    case 'open-data-folder':
+      await callApi('openFolder', 'data'); return toast('Главная папка данных SU35 открыта.');
     case 'save-profile': {
       const nickname = $('#nickname-input')?.value || '';
       await callApi('updateProfile', { nickname }); await refreshState(); toast('Профиль сохранён.'); return;
