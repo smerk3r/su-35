@@ -234,10 +234,13 @@ function renderSettingsContent() {
     body += settingRow('Моды текущей сборки', 'Сюда помещай файлы .jar для выбранного профиля.', `<button class="outline-btn interactive" data-action="open-current-mods-folder">Открыть папку модов</button>`);
     body += settingRow('Количество сборок', 'Создавай независимые профили для разных конфигураций.', `<span class="build-tag">${appState.builds.length}</span>`);
   } else if (settingsCategory === 'Обновления') {
-    body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v0.2.1</span>`);
-    const updateLabel = updateState.status === 'available' ? 'Доступно v' + updateState.version : updateState.status === 'downloading' ? 'Загрузка ' + updateState.percent + '%' : updateState.status === 'downloaded' ? 'Готово к установке' : updateState.status === 'current' ? 'Установлена последняя' : updateState.status === 'checking' ? 'Проверка...' : 'Проверить обновления';
-    body += settingRow('Автоматическое обновление', 'Проверяет GitHub Releases. Обновление скачивается без повторной установки вручную.', `<button class="outline-btn interactive" data-action="check-updates">${escapeHtml(updateLabel)}</button>`);
-    if (updateState.status === 'downloaded') body += settingRow('Установить обновление', 'Перезапустит SU35 и установит скачанную версию.', `<button class="primary-btn interactive" data-action="install-update">Перезапустить и обновить</button>`);
+    body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v0.2.4</span>`);
+    body += settingRow('Автоматически проверять релизы', 'Если включено, SU35 проверит GitHub Releases при запуске и сообщит, когда выйдет новая версия. Скачивание начнётся только после твоего подтверждения.', switchHtml('autoUpdates', Boolean(s.autoUpdates), 'Автообновление'));
+    const updateLabel = updateState.status === 'available' ? 'Найден релиз v' + updateState.version : updateState.status === 'downloading' ? 'Загрузка ' + updateState.percent + '%' : updateState.status === 'downloaded' ? 'Готово к установке' : updateState.status === 'current' ? 'Установлена последняя версия' : updateState.status === 'checking' ? 'Проверка...' : 'Проверить сейчас';
+    body += settingRow('Проверка обновлений', 'Проверяются опубликованные стабильные релизы SU35 CLIENT, а не каждый коммит разработчика.', `<button class="outline-btn interactive" data-action="check-updates">${escapeHtml(updateLabel)}</button>`);
+    if (updateState.status === 'available') body += settingRow('Новая версия доступна', 'Скачать установочный пакет? Приложение обновится после отдельного подтверждения.', `<button class="primary-btn interactive" data-action="download-update">Скачать v${escapeHtml(updateState.version)}</button>`);
+    if (updateState.status === 'downloaded') body += settingRow('Установить обновление', 'SU35 перезапустится и установит уже скачанную версию.', `<button class="primary-btn interactive" data-action="install-update">Перезапустить и обновить</button>`);
+    if (updateState.status === 'downloading') body += settingRow('Загрузка обновления', 'Не закрывай приложение, пока пакет загружается.', `<span class="build-tag">${updateState.percent || 0}%</span>`);
   } else {
     body += settingRow('Главная папка SU35', 'Здесь хранятся настройки, сборки, моды, загрузки, резервные копии и логи.', `<button class="primary-btn interactive" data-action="open-data-folder">Открыть папку данных</button>`);
     body += `<div class="storage-path panel"><div class="tile-label">ПУТЬ К ДАННЫМ</div><code>${escapeHtml(appState.storagePaths?.root || '')}</code></div>`;
@@ -390,10 +393,18 @@ async function handleAction(action, target) {
   const id = target.dataset.id;
   switch (action) {
     case 'play': return doPlay();
-    case 'skin-upload': selectedSkin = await callApi('chooseSkin'); renderScreen(); if (selectedSkin?.exists) toast('Скин сохранён для предпросмотра SU35.'); return;
-    case 'skin-clear': selectedSkin = await callApi('clearSkin'); renderScreen(); toast('Локальный скин убран.'); return;
+    case 'skin-upload': { const result = await callApi('chooseSkin'); skinLibrary = result.library || await callApi('listSkins'); selectedSkin = result.selected || await callApi('getSkin'); renderScreen(); if (selectedSkin?.exists) toast('Скин добавлен в «Мои скины» и выбран.'); return; }
+    case 'skin-select': { const result = await callApi('selectSkin', id); skinLibrary = result.library; selectedSkin = result.selected; renderScreen(); toast('Скин выбран.'); return; }
+    case 'skin-delete': { const yes = await modal({ title: 'Удалить скин?', message: 'Файл будет удалён из локальной библиотеки SU35.', danger: true, confirmText: 'Удалить' }); if (!yes) return; const result = await callApi('deleteSkin', id); skinLibrary = result.library; selectedSkin = result.selected; renderScreen(); toast('Скин удалён.'); return; }
+    case 'skin-clear': { const result = await callApi('clearSkin'); selectedSkin = result; skinLibrary = await callApi('listSkins'); renderScreen(); toast('Скин снят. Файл остался в библиотеке.'); return; }
+    case 'skin-site': { const sites = { namemc: 'https://namemc.com/minecraft-skins', planet: 'https://www.planetminecraft.com/skins/' }; await callApi('openExternal', sites[target.dataset.site] || sites.namemc); return; }
+    case 'skin-search': { const query = $('#skin-query')?.value.trim(); if (!query) return toast('Введи, какой скин ищешь.', 'error'); await callApi('openExternal', 'https://www.google.com/search?q=' + encodeURIComponent('Minecraft skin ' + query + ' site:namemc.com OR site:planetminecraft.com')); return; }
     case 'skin-tlauncher-profile': await callApi('openExternal', 'https://tlauncher.org/'); return;
     case 'skin-tlauncher-guide': await callApi('openExternal', 'https://tlauncher.org/en/install-skins.html'); return;
+    case 'music-import': musicTracks = await callApi('chooseMusic'); renderScreen(); toast('Музыкальная библиотека обновлена.'); return;
+    case 'music-play': { const track = await callApi('readMusic', id); const player = $('#music-audio'); if (!player) return; player.src = track.dataUrl; currentMusicName = track.name; const title = $('#music-current-name'); if (title) title.textContent = currentMusicName; await player.play(); return; }
+    case 'music-delete': { const yes = await modal({ title: 'Удалить трек?', message: 'Аудиофайл будет удалён из библиотеки SU35.', danger: true, confirmText: 'Удалить' }); if (!yes) return; musicTracks = await callApi('deleteMusic', id); renderScreen(); toast('Трек удалён.'); return; }
+    case 'music-search-youtube': case 'music-search-spotify': case 'music-search-c418': { const query = action === 'music-search-c418' ? 'C418 Minecraft calm soundtrack' : ($('#music-query')?.value.trim() || 'Minecraft calm music'); const url = action === 'music-search-spotify' ? 'https://open.spotify.com/search/' + encodeURIComponent(query) : 'https://music.youtube.com/search?q=' + encodeURIComponent(query); await callApi('openExternal', url); return; }
     case 'open-build-workspace': {
       if (id && id !== appState.selectedBuildId) await callApi('selectBuild', id);
       await refreshState();
@@ -529,14 +540,16 @@ async function handleAction(action, target) {
         appState.settings.startWithWindows = next; startupEntries = result.items || []; renderScreen();
       } else {
         await callApi('updateSettings', { [key]: next }); await refreshState();
+        if (key === 'autoUpdates' && next) { await callApi('checkUpdates'); toast('Автопроверка релизов включена.'); }
       }
       playUiSound(); return;
     }
     case 'check-updates': {
       const result = await callApi('checkUpdates');
       if (result.status === 'development') return toast(result.message, 'error');
-      toast('Проверка обновлений запущена.'); return;
+      toast('Проверка GitHub Releases запущена.'); return;
     }
+    case 'download-update': { const yes = await modal({ title: 'Скачать обновление?', message: 'SU35 CLIENT ' + (updateState.version || '') + ' будет загружен. Установка начнётся только после твоего отдельного подтверждения.', confirmText: 'Скачать' }); if (!yes) return; await callApi('downloadUpdate'); toast('Загрузка обновления началась.'); return; }
     case 'reset-settings': {
       const yes = await modal({ title: 'Сбросить настройки?', message: 'Будут возвращены параметры интерфейса по умолчанию. Сборки и моды не удаляются.', danger: true, confirmText: 'Сбросить' });
       if (!yes) return;
@@ -591,11 +604,14 @@ document.addEventListener('keydown', async event => {
     } catch { /* use built-in language list when offline */ }
     await loadLanguagePack(appState.settings.language || 'ru');
     selectedSkin = await callApi('getSkin').catch(() => ({ exists: false }));
+    skinLibrary = await callApi('listSkins').catch(() => ({ items: [], selectedId: null }));
+    musicTracks = await callApi('listMusic').catch(() => []);
     renderScreen();
     try { versionsList = await callApi('listVersions', { includeSnapshots: true }); } catch (error) { toast('Не удалось загрузить версии Minecraft: ' + error.message, 'error'); }
     if (window.su35.onUpdateState) window.su35.onUpdateState(payload => {
       updateState = payload || { status: 'idle' };
       if (activeScreen === 'settings') renderScreen();
+      if (payload?.status === 'available') { toast('Новый релиз SU35 CLIENT ' + payload.version + ' доступен. Открой Настройки → Обновления.'); if (activeScreen === 'settings') renderScreen(); }
       if (payload?.status === 'downloaded') toast('Обновление готово к установке.');
       if (payload?.status === 'available') toast('Доступно обновление SU35 CLIENT ' + payload.version);
     });
