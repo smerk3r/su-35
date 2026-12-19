@@ -483,6 +483,57 @@ handle('mods:delete', ({ id, storedName } = {}) => {
   return listModsFor(id);
 });
 
+async function findJavaExecutable() {
+  const candidates = [];
+  if (process.env.JAVA_HOME) {
+    candidates.push(path.join(process.env.JAVA_HOME, 'bin', 'javaw.exe'));
+    candidates.push(path.join(process.env.JAVA_HOME, 'bin', 'java.exe'));
+  }
+  const roots = [
+    path.join(app.getPath('appData'), '.minecraft', 'runtime'),
+    path.join(process.env.LOCALAPPDATA || '', 'Programs'),
+    process.env.ProgramFiles || 'C:\\Program Files',
+    process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)'
+  ].filter(Boolean);
+  for (const root of roots.slice(0, 1)) {
+    if (!fs.existsSync(root)) continue;
+    const walk = (dir, depth) => {
+      if (depth > 5) return;
+      let entries = [];
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        if (entry.isFile() && /^javaw?\.exe$/i.test(entry.name)) candidates.push(full);
+        else if (entry.isDirectory()) walk(full, depth + 1);
+      }
+    };
+    walk(root, 0);
+  }
+  for (const root of roots.slice(1)) {
+    for (const relative of [
+      'Eclipse Adoptium', 'Microsoft', 'Java', 'BellSoft', 'Zulu'
+    ]) {
+      const dir = path.join(root, relative);
+      if (!fs.existsSync(dir)) continue;
+      let entries = [];
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch {}
+      for (const entry of entries) if (entry.isDirectory()) {
+        candidates.push(path.join(dir, entry.name, 'bin', 'javaw.exe'));
+        candidates.push(path.join(dir, entry.name, 'bin', 'java.exe'));
+      }
+    }
+  }
+  for (const candidate of candidates) if (fs.existsSync(candidate)) return candidate;
+  if (process.platform === 'win32') {
+    try {
+      const { stdout } = await execFileAsync('where.exe', ['java.exe'], { windowsHide: true, timeout: 5000 });
+      const found = stdout.split(/\r?\n/).map(line => line.trim()).find(line => line && fs.existsSync(line));
+      if (found) return found;
+    } catch {}
+  }
+  return 'java';
+}
+
 handle('game:launch-build', async (buildId) => {
   if (process.platform !== 'win32') throw new Error('Запуск Minecraft из SU35 в этой сборке доступен для Windows.');
   const state = readState();
@@ -508,23 +559,34 @@ handle('game:launch-build', async (buildId) => {
     customVersion = id;
   }
   const launcher = new Client();
+  const launchDiagnostics = [];
   launcher.on('debug', line => {
-    try { fs.appendFileSync(path.join(paths().logs, 'minecraft-launcher.log'), String(line) + '\\n'); } catch {}
+    const message = String(line);
+    launchDiagnostics.push(message);
+    if (launchDiagnostics.length > 80) launchDiagnostics.shift();
+    try { fs.appendFileSync(path.join(paths().logs, 'minecraft-launcher.log'), message + '\n'); } catch {}
   });
   launcher.on('data', line => {
-    try { fs.appendFileSync(path.join(paths().logs, 'minecraft-game.log'), String(line) + '\\n'); } catch {}
+    try { fs.appendFileSync(path.join(paths().logs, 'minecraft-game.log'), String(line) + '\n'); } catch {}
   });
   const autoCloseResult = await closeSelectedAppsBeforeLaunch(state);
   const maxMemory = Math.max(2048, Math.min(16384, Number(state.settings.memoryMb) || 4096));
   const options = {
     authorization: Authenticator.getAuth(nickname),
+    javaPath: await findJavaExecutable(),
     root: gameRoot,
     version: { number: build.version, type: cachedVersions.data?.find(version => version.id === build.version)?.type || 'release', ...(customVersion ? { custom: customVersion } : {}) },
     memory: { min: '1024M', max: maxMemory + 'M' },
     overrides: { detached: true }
   };
   const child = await launcher.launch(options);
-  if (!child || !child.pid) throw new Error('Minecraft не запустился: лаунчер не вернул процесс игры.');
+  if (!child || !child.pid) {
+    const details = launchDiagnostics.slice(-14).join('\n');
+    const javaHint = launchDiagnostics.some(line => /java.*not found|couldn't start minecraft|java.*не найден/i.test(line))
+      ? 'Похоже, SU35 не нашёл подходящую Java. Для Minecraft 1.20.5 и новее нужна Java 21.'
+      : 'Проверь журнал запуска: открой Настройки → Папка логов → minecraft-launcher.log.';
+    throw new Error('Minecraft не смог запуститься. ' + javaHint + (details ? '\n\nДиагностика:\n' + details : ' Подробности записаны в minecraft-launcher.log.'));
+  }
   runningGames.set(child.pid, { pid: child.pid, build: build.name, startedAt: Date.now() });
   child.once('close', () => runningGames.delete(child.pid));
   child.once('error', () => runningGames.delete(child.pid));
