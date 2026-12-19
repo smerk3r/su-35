@@ -68,6 +68,12 @@ jobs:
       - name: Install dependencies
         working-directory: launcher
         run: npm install --no-audit --no-fund
+      - name: Validate JavaScript syntax
+        working-directory: launcher
+        run: |
+          node --check src/main.js
+          node --check src/preload.js
+          node --check src/renderer.js
       - name: Build installer
         working-directory: launcher
         run: npm run dist:win
