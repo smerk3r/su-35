@@ -15,6 +15,7 @@ let languageOptions = [{ code: 'ru', name: 'Русский' }, { code: 'en', nam
 let languagePack = { strings: {} };
 let selectedSkin = { exists: false };
 let skinLibrary = { items: [], selectedId: null };
+let skinTab = 'mine';
 let musicTracks = [];
 let currentMusicName = 'Ничего не выбрано';
 const originalTextNodes = new WeakMap();
@@ -274,22 +275,25 @@ function renderProfile() {
 }
 
 function renderSkins() {
+  const tabs = '<div class="skin-tabs"><button class="skin-tab interactive ' + (skinTab === 'mine' ? 'active' : '') + '" data-action="skin-tab-mine">Мои скины</button><button class="skin-tab interactive ' + (skinTab === 'internet' ? 'active' : '') + '" data-action="skin-tab-internet">Из интернета</button></div>';
+  if (skinTab === 'internet') {
+    return pageHead('ПЕРСОНАЛИЗАЦИЯ', 'Скины игрока', 'Ищи новые образы в каталогах сообщества и добавляй скачанные PNG в свою коллекцию.')
+      + tabs
+      + '<div class="panel skin-provider-panel skin-internet-panel"><div class="eyebrow">КАТАЛОГИ СООБЩЕСТВА</div><h2>Найти новый скин</h2><p>Открой каталог, скачай PNG-файл и добавь его в раздел «Мои скины».</p>'
+      + '<div class="skin-search-row"><input class="text-input" id="skin-query" maxlength="80" placeholder="Например: blue hoodie, astronaut..."><button class="primary-btn interactive" data-action="skin-search">Найти</button></div>'
+      + '<div class="skin-sites"><button class="skin-site-card interactive" data-action="skin-site" data-site="namemc"><b>NameMC</b><small>Популярные скины игроков и каталог</small><span>Открыть каталог ↗</span></button><button class="skin-site-card interactive" data-action="skin-site" data-site="planet"><b>Planet Minecraft</b><small>Работы сообщества и подборки</small><span>Открыть каталог ↗</span></button></div>'
+      + '<div class="skin-provider-note"><b>Система TLauncher</b><p>Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. SU35 сейчас использует локальную авторизацию, поэтому TL-скин не появится в запущенной из SU35 игре автоматически.</p>'
+      + '<div class="skin-provider-actions"><button class="primary-btn interactive" data-action="skin-tlauncher-profile">Запустить TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-guide">Инструкция по TL-скинам</button></div></div></div>';
+  }
   const preview = selectedSkin?.exists
     ? '<div class="skin-preview-wrap"><img class="skin-preview-image" src="' + selectedSkin.dataUrl + '" alt="Предпросмотр выбранного скина"><div class="skin-dimensions">' + selectedSkin.width + ' × ' + selectedSkin.height + ' · PNG</div></div>'
     : '<div class="skin-empty-preview"><div class="skin-empty-avatar">35</div><b>Скин ещё не выбран</b><small>Добавь PNG-файл в свою библиотеку.</small></div>';
-  const items = (skinLibrary.items || []).map(item => '<article class="skin-library-item ' + (item.selected ? 'selected' : '') + '"><div class="skin-mini-pixel">35</div><div class="skin-library-info"><b>' + escapeHtml(item.name) + '</b><small>' + item.width + ' × ' + item.height + (item.selected ? ' · Надет' : '') + '</small></div><div class="skin-library-actions"><button class="outline-btn interactive" data-action="skin-select" data-id="' + escapeHtml(item.id) + '">' + (item.selected ? 'Выбран' : 'Выбрать') + '</button><button class="danger-btn interactive" data-action="skin-delete" data-id="' + escapeHtml(item.id) + '" title="Удалить скин">×</button></div></article>').join('');
-  return pageHead('ПЕРСОНАЛИЗАЦИЯ', 'Скины игрока', 'Храни свои скины в SU35, выбирай любимый и открывай каталоги сообщества.')
-    + '<div class="skins-layout">'
-    + '<section class="panel skin-current-panel"><div class="skin-panel-heading"><div><div class="eyebrow">МОИ СКИНЫ</div><h2>Твоя коллекция</h2><p>Файлы сохраняются локально на этом компьютере.</p></div><span class="build-tag">' + (skinLibrary.items?.length || 0) + ' файлов</span></div>'
-    + preview
-    + '<div class="skin-actions"><button class="primary-btn interactive" data-action="skin-upload">＋ Добавить скин</button></div>'
-    + '<div class="skin-library-list">' + (items || '<div class="skin-library-empty">Пока пусто. Добавь свой PNG-скин.</div>') + '</div></section>'
-    + '<section class="panel skin-provider-panel"><div class="eyebrow">ИЗ ИНТЕРНЕТА</div><h2>Каталоги скинов</h2><p>Открой каталог, найди подходящий образ и скачай PNG. Затем добавь его в «Мои скины».</p>'
-    + '<div class="skin-search-row"><input class="text-input" id="skin-query" maxlength="80" placeholder="Например: blue hoodie, astronaut..."><button class="primary-btn interactive" data-action="skin-search">Найти</button></div>'
-    + '<div class="skin-sites"><button class="skin-site-card interactive" data-action="skin-site" data-site="namemc"><b>NameMC</b><small>Популярные скины игроков и каталог</small><span>Открыть каталог ↗</span></button><button class="skin-site-card interactive" data-action="skin-site" data-site="planet"><b>Planet Minecraft</b><small>Работы сообщества и подборки</small><span>Открыть каталог ↗</span></button></div>'
-    + '<div class="skin-provider-note"><b>Система TLauncher</b><p>Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. SU35 пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.</p>'
-    + '<div class="skin-provider-actions"><button class="primary-btn interactive" data-action="skin-tlauncher-profile">Открыть TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-guide">Инструкция по TL-скинам</button></div></div>'
-    + '</section></div>';
+  const items = (skinLibrary.items || []).map(item => '<article class="skin-library-item ' + (item.selected ? 'selected' : '') + '"><div class="skin-mini-pixel">35</div><div class="skin-library-info"><b>' + escapeHtml(item.name) + '</b><small>' + item.width + ' × ' + item.height + (item.selected ? ' · Выбран' : '') + '</small></div><div class="skin-library-actions"><button class="outline-btn interactive" data-action="skin-select" data-id="' + escapeHtml(item.id) + '">' + (item.selected ? 'Выбран' : 'Выбрать') + '</button><button class="danger-btn interactive" data-action="skin-delete" data-id="' + escapeHtml(item.id) + '" title="Удалить скин">×</button></div></article>').join('');
+  return pageHead('ПЕРСОНАЛИЗАЦИЯ', 'Скины игрока', 'Твоя личная коллекция скинов, сохранённая на компьютере.')
+    + tabs
+    + '<div class="skins-layout"><section class="panel skin-current-panel"><div class="skin-panel-heading"><div><div class="eyebrow">МОИ СКИНЫ</div><h2>Твоя коллекция</h2><p>PNG-файлы хранятся локально и доступны после перезапуска SU35.</p></div><span class="build-tag">' + (skinLibrary.items?.length || 0) + ' файлов</span></div>'
+    + preview + '<div class="skin-actions"><button class="primary-btn interactive" data-action="skin-upload">＋ Добавить скин</button></div>'
+    + '<div class="skin-library-list">' + (items || '<div class="skin-library-empty">Пока пусто. Добавь свой PNG-скин.</div>') + '</div></section></div>';
 }
 
 function renderMusic() {
@@ -393,6 +397,8 @@ async function handleAction(action, target) {
   const id = target.dataset.id;
   switch (action) {
     case 'play': return doPlay();
+    case 'skin-tab-mine': skinTab = 'mine'; renderScreen(); return;
+    case 'skin-tab-internet': skinTab = 'internet'; renderScreen(); return;
     case 'skin-upload': { const result = await callApi('chooseSkin'); skinLibrary = result.library || await callApi('listSkins'); selectedSkin = result.selected || await callApi('getSkin'); renderScreen(); if (selectedSkin?.exists) toast('Скин добавлен в «Мои скины» и выбран.'); return; }
     case 'skin-select': { const result = await callApi('selectSkin', id); skinLibrary = result.library; selectedSkin = result.selected; renderScreen(); toast('Скин выбран.'); return; }
     case 'skin-delete': { const yes = await modal({ title: 'Удалить скин?', message: 'Файл будет удалён из локальной библиотеки SU35.', danger: true, confirmText: 'Удалить' }); if (!yes) return; const result = await callApi('deleteSkin', id); skinLibrary = result.library; selectedSkin = result.selected; renderScreen(); toast('Скин удалён.'); return; }
