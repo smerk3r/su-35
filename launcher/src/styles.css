@@ -15,3 +15,34 @@
 body.compact-mode .main-view{padding-top:20px;padding-bottom:22px}body.compact-mode .build-card{padding:14px}body.compact-mode .mod-row{padding:10px 12px}body.compact-mode .setting-row{padding:10px 0}
 
 .storage-path{padding:12px 14px;margin:10px 0 15px;overflow:hidden}.storage-path code{display:block;color:#d0b18f;font-family:Consolas,monospace;font-size:10px;line-height:1.55;overflow-wrap:anywhere;margin-top:8px}
+
+/* SU35 CLIENT 0.2.0 — working feature panels */
+.mod-file-mark{font:800 9px/1 Consolas,monospace;letter-spacing:.5px}
+.mod-summary{padding:14px 17px;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.mod-summary>div{display:grid;gap:5px;margin-right:auto}.mod-summary b{font-size:12px}.mod-summary small{font-size:10px;color:var(--muted)}
+.discover-section{margin-top:30px}.discover-head,.system-section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:0 0 14px}
+.discover-head h2,.system-section-head h2,.system-feature h2{margin:0;font-size:17px}
+.discover-head p,.system-section-head p,.system-feature p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.modrinth-mark{font-size:10px;font-weight:900;letter-spacing:1.6px;color:#8bd5a9;border:1px solid rgba(139,213,169,.25);border-radius:8px;padding:8px 11px}
+.discover-search{display:flex;gap:9px;margin-bottom:14px}.discover-search .text-input{flex:1;min-width:0}
+.discover-list,.system-list{display:grid;gap:9px}
+.discover-card{display:flex;align-items:center;gap:14px;padding:13px 15px;min-width:0}
+.discover-icon{width:48px;height:48px;border-radius:12px;background:#1a2023;object-fit:cover;flex:none}
+.discover-copy{flex:1;min-width:0}.discover-copy b{font-size:12px;display:block}.discover-copy p{font-size:10px;color:#98a1aa;margin:5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.discover-copy small{font-size:9px;color:#6f7a84}
+.discover-empty{margin-top:8px;padding:24px}
+.account-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:15px}
+.account-option{padding:17px;display:flex;flex-direction:column;align-items:flex-start;min-height:180px}
+.account-option.chosen{border-color:rgba(217,163,107,.45)}
+.account-option-top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}.account-option-top b{font-size:12px}
+.account-option p{font-size:10px;color:#929ba4;line-height:1.6;flex:1}.account-option button{margin-top:8px}
+.system-feature,.system-exit{padding:17px 19px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:23px}
+.system-exit{margin-top:24px;margin-bottom:2px}.system-exit>div{display:grid;gap:6px}.system-exit b{font-size:12px}.system-exit small{font-size:10px;color:var(--muted)}
+.system-section-head{margin-top:24px}.system-section-head>div{min-width:0}
+.system-row{padding:12px 14px;display:flex;align-items:center;gap:13px;min-width:0}
+.system-row-copy{display:grid;gap:5px;flex:1;min-width:0}.system-row-copy b{font-size:11px}.system-row-copy small{font-size:9px;color:#7f8993;overflow-wrap:anywhere;line-height:1.45}
+.system-row-actions{display:flex;gap:7px;flex:none}.system-row-actions button,.system-row>button{padding:8px 10px;font-size:9px}
+.process-mark{width:34px;height:34px;border-radius:10px;background:rgba(217,163,107,.1);border:1px solid rgba(217,163,107,.15);display:grid;place-items:center;color:var(--accent2);font:800 10px Consolas,monospace;flex:none}
+.system-row .selected-pill{flex:none}.system-feature .switch{flex:none}
+button:disabled{opacity:.55;cursor:wait;transform:none!important;filter:none!important}
+@media(max-width:1050px){.account-grid{grid-template-columns:1fr}.account-option{min-height:unset}.system-row{flex-wrap:wrap}.system-row-copy{flex-basis:60%}.system-row-actions{width:100%;justify-content:flex-end}.discover-card{align-items:flex-start}.discover-card>button{align-self:center}}
+@media(max-width:650px){.discover-search{flex-direction:column}.mod-summary{flex-wrap:wrap}.system-feature,.system-exit{align-items:flex-start;flex-direction:column}.system-feature .switch{align-self:flex-end}.system-section-head{align-items:flex-start;flex-direction:column}}
