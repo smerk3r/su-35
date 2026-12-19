@@ -14,10 +14,13 @@ let updateState = { status: 'idle' };
 let languageOptions = [{ code: 'ru', name: 'Русский' }, { code: 'en', name: 'English' }];
 let languagePack = { strings: {} };
 let selectedSkin = { exists: false };
+let skinLibrary = { items: [], selectedId: null };
+let musicTracks = [];
+let currentMusicName = 'Ничего не выбрано';
 const originalTextNodes = new WeakMap();
 const originalAttributes = new WeakMap();
 
-const screenNames = { home: 'Главная', builds: 'Сборки', mods: 'Моды', settings: 'Настройки', profile: 'Профиль', skins: 'Скины', system: 'Система' };
+const screenNames = { home: 'Главная', builds: 'Сборки', mods: 'Моды', settings: 'Настройки', profile: 'Профиль', skins: 'Скины', music: 'Музыка', system: 'Система' };
 const categories = ['Общие', 'Minecraft', 'Производительность', 'Интерфейс', 'Аккаунт', 'Сборки', 'Обновления', 'Дополнительно'];
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -268,21 +271,37 @@ function renderProfile() {
 }
 
 function renderSkins() {
-  let preview;
-  if (selectedSkin && selectedSkin.exists) {
-    preview = '<div class="skin-preview-wrap"><img class="skin-preview-image" src="' + selectedSkin.dataUrl + '" alt="Предпросмотр выбранного скина"><div class="skin-dimensions">' + selectedSkin.width + ' × ' + selectedSkin.height + ' · PNG</div></div>';
-  } else {
-    preview = '<div class="skin-empty-preview"><div class="skin-empty-avatar">35</div><b>Скин ещё не выбран</b><small>Добавь PNG-файл, чтобы сохранить его в профиле SU35.</small></div>';
-  }
-  return pageHead('ПЕРСОНАЛИЗАЦИЯ', 'Скины игрока', 'Выбирай и просматривай свой скин. Для публичного TLauncher-скина используй официальный профиль TLauncher.')
+  const preview = selectedSkin?.exists
+    ? '<div class="skin-preview-wrap"><img class="skin-preview-image" src="' + selectedSkin.dataUrl + '" alt="Предпросмотр выбранного скина"><div class="skin-dimensions">' + selectedSkin.width + ' × ' + selectedSkin.height + ' · PNG</div></div>'
+    : '<div class="skin-empty-preview"><div class="skin-empty-avatar">35</div><b>Скин ещё не выбран</b><small>Добавь PNG-файл в свою библиотеку.</small></div>';
+  const items = (skinLibrary.items || []).map(item => '<article class="skin-library-item ' + (item.selected ? 'selected' : '') + '"><div class="skin-mini-pixel">35</div><div class="skin-library-info"><b>' + escapeHtml(item.name) + '</b><small>' + item.width + ' × ' + item.height + (item.selected ? ' · Надет' : '') + '</small></div><div class="skin-library-actions"><button class="outline-btn interactive" data-action="skin-select" data-id="' + escapeHtml(item.id) + '">' + (item.selected ? 'Выбран' : 'Надеть') + '</button><button class="danger-btn interactive" data-action="skin-delete" data-id="' + escapeHtml(item.id) + '" title="Удалить скин">×</button></div></article>').join('');
+  return pageHead('ПЕРСОНАЛИЗАЦИЯ', 'Скины игрока', 'Храни свои скины в SU35, выбирай любимый и открывай каталоги сообщества.')
     + '<div class="skins-layout">'
-    + '<section class="panel skin-current-panel"><div class="skin-panel-heading"><div><div class="eyebrow">ТВОЙ СКИН</div><h2>Локальный предпросмотр</h2><p>Файл хранится в папке данных SU35 и не отправляется на сторонние серверы.</p></div><span class="build-tag">PNG</span></div>'
+    + '<section class="panel skin-current-panel"><div class="skin-panel-heading"><div><div class="eyebrow">МОИ СКИНЫ</div><h2>Твоя коллекция</h2><p>Файлы сохраняются локально на этом компьютере.</p></div><span class="build-tag">' + (skinLibrary.items?.length || 0) + ' файлов</span></div>'
     + preview
-    + '<div class="skin-actions"><button class="primary-btn interactive" data-action="skin-upload">＋ Загрузить свой скин</button>' + (selectedSkin?.exists ? '<button class="danger-btn interactive" data-action="skin-clear">Убрать</button>' : '') + '</div>'
-    + '<div class="warning-box">Локальный предпросмотр сам по себе не меняет скин на серверах Minecraft. Чтобы его увидели другие игроки через систему TLauncher, загрузи файл в свой аккаунт TLauncher и запускай версию с поддержкой TL-скинов.</div></section>'
-    + '<section class="panel skin-provider-panel"><div class="eyebrow">TLAUNCHER SKIN SYSTEM</div><h2>Каталог и аккаунт TLauncher</h2><p>SU35 не запрашивает и не сохраняет пароль TLauncher. Вход и публикация скина выполняются на официальном сайте.</p>'
-    + '<div class="skin-provider-actions"><button class="primary-btn interactive" data-action="skin-tlauncher-profile">Открыть TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-guide">Как установить скин</button></div>'
-    + '<div class="skin-provider-note"><b>Как это работает</b><ol><li>Загрузи PNG в профиль TLauncher или выбери скин в их каталоге.</li><li>Войди в TLauncher тем же аккаунтом.</li><li>Запусти Minecraft-версию, отмеченную поддержкой TL Skin.</li></ol></div></section></div>';
+    + '<div class="skin-actions"><button class="primary-btn interactive" data-action="skin-upload">＋ Добавить скин</button></div>'
+    + '<div class="skin-library-list">' + (items || '<div class="skin-library-empty">Пока пусто. Добавь свой PNG-скин.</div>') + '</div></section>'
+    + '<section class="panel skin-provider-panel"><div class="eyebrow">ИЗ ИНТЕРНЕТА</div><h2>Каталоги скинов</h2><p>Открой каталог, найди подходящий образ и скачай PNG. Затем добавь его в «Мои скины».</p>'
+    + '<div class="skin-search-row"><input class="text-input" id="skin-query" maxlength="80" placeholder="Например: blue hoodie, astronaut..."><button class="primary-btn interactive" data-action="skin-search">Найти</button></div>'
+    + '<div class="skin-sites"><button class="skin-site-card interactive" data-action="skin-site" data-site="namemc"><b>NameMC</b><small>Популярные скины игроков и каталог</small><span>Открыть каталог ↗</span></button><button class="skin-site-card interactive" data-action="skin-site" data-site="planet"><b>Planet Minecraft</b><small>Работы сообщества и подборки</small><span>Открыть каталог ↗</span></button></div>'
+    + '<div class="skin-provider-note"><b>Система TLauncher</b><p>Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. SU35 пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.</p>'
+    + '<div class="skin-provider-actions"><button class="primary-btn interactive" data-action="skin-tlauncher-profile">Открыть TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-guide">Инструкция по TL-скинам</button></div></div>'
+    + '</section></div>';
+}
+
+function renderMusic() {
+  const tracks = musicTracks.map(track => '<div class="music-track-row"><div class="music-track-art">♫</div><div class="music-track-info"><b>' + escapeHtml(track.name) + '</b><small>' + (track.size / 1024 / 1024).toFixed(1) + ' MB · На этом устройстве</small></div><button class="primary-btn interactive" data-action="music-play" data-id="' + escapeHtml(track.id) + '">▶</button><button class="danger-btn interactive" data-action="music-delete" data-id="' + escapeHtml(track.id) + '">×</button></div>').join('');
+  return pageHead('SU35 AUDIO', 'Музыка', 'Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.')
+    + '<div class="music-layout"><section class="panel music-player-panel"><div class="music-hero-art"><img src="assets/headphones.svg" alt=""><div><div class="eyebrow">SU35 PLAYER</div><h2>Твоя музыка</h2><p id="music-current-name">' + escapeHtml(currentMusicName) + '</p></div></div>'
+    + '<audio id="music-audio" class="music-audio" controls preload="none"></audio>'
+    + '<div class="music-actions"><button class="primary-btn interactive" data-action="music-import">＋ Добавить аудиофайл</button><span class="music-supported">MP3 · WAV · OGG · M4A · FLAC</span></div>'
+    + '<div class="music-local-note">Встроенный плеер воспроизводит добавленные тобой аудиофайлы. Музыка из онлайн-сервисов открывается на их официальных страницах.</div></section>'
+    + '<section class="panel music-search-panel"><div class="eyebrow">ПОИСК В ИНТЕРНЕТЕ</div><h2>Найти музыку</h2><p>Ищи новые песни и плейлисты без обновления SU35 CLIENT.</p>'
+    + '<input class="text-input music-search-input" id="music-query" maxlength="100" placeholder="Название песни, исполнитель или альбом">'
+    + '<div class="music-search-buttons"><button class="primary-btn interactive" data-action="music-search-youtube">YouTube Music ↗</button><button class="outline-btn interactive" data-action="music-search-spotify">Spotify ↗</button></div>'
+    + '<button class="music-quick-search interactive" data-action="music-search-c418"><span>♫</span><div><b>Спокойная музыка Minecraft</b><small>Найти C418 и атмосферные саундтреки</small></div><span>↗</span></button>'
+    + '</section><section class="panel music-library-panel"><div class="music-library-heading"><div><div class="eyebrow">ТВОЯ БИБЛИОТЕКА</div><h2>Мои треки</h2></div><span class="build-tag">' + musicTracks.length + '</span></div>'
+    + (tracks || '<div class="music-library-empty">Здесь пока пусто. Добавь музыку с компьютера.</div>') + '</section></div>';
 }
 
 function renderSystem() {
@@ -321,7 +340,7 @@ function renderSystem() {
 function renderScreen() {
   if (!appState) return;
   updateShell();
-  const views = { home: renderHome, builds: renderBuilds, mods: renderMods, settings: renderSettings, profile: renderProfile, skins: renderSkins, system: renderSystem };
+  const views = { home: renderHome, builds: renderBuilds, mods: renderMods, settings: renderSettings, profile: renderProfile, skins: renderSkins, music: renderMusic, system: renderSystem };
   root.innerHTML = (views[activeScreen] || renderHome)();
   applyLanguage(document.body);
   root.querySelectorAll('.interactive').forEach(el => { if (!el.hasAttribute('tabindex') && el.tagName !== 'BUTTON') el.tabIndex = 0; });
