@@ -122,3 +122,9 @@ button:disabled{opacity:.55;cursor:wait;transform:none!important;filter:none!imp
 .skin-provider-note p{margin:8px 0;color:var(--muted,#9298a5);font-size:12px;line-height:1.55}
 @media(max-width:980px){.music-layout{grid-template-columns:1fr}.music-library-panel{grid-column:auto}}
 @media(max-width:760px){.music-top-button span{display:none}.skin-sites{grid-template-columns:1fr}.skin-library-item{flex-wrap:wrap}.skin-library-actions{margin-left:auto}}
+
+
+.skin-tabs{display:flex;gap:8px;margin:-4px 0 18px;padding:5px;width:max-content;max-width:100%;border:1px solid rgba(255,255,255,.07);border-radius:13px;background:rgba(255,255,255,.025)}
+.skin-tab{padding:9px 16px;border:0;border-radius:9px;background:transparent;color:var(--muted,#9298a5);font:inherit;font-size:12px;cursor:pointer;transition:.18s}
+.skin-tab.active{background:rgba(230,105,66,.15);color:#f18a60;box-shadow:inset 0 0 0 1px rgba(230,105,66,.2)}
+.skin-internet-panel{max-width:860px}
