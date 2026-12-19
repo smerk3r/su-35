@@ -282,8 +282,8 @@ function renderSkins() {
       + '<div class="panel skin-provider-panel skin-internet-panel"><div class="eyebrow">КАТАЛОГИ СООБЩЕСТВА</div><h2>Найти новый скин</h2><p>Открой каталог, скачай PNG-файл и добавь его в раздел «Мои скины».</p>'
       + '<div class="skin-search-row"><input class="text-input" id="skin-query" maxlength="80" placeholder="Например: blue hoodie, astronaut..."><button class="primary-btn interactive" data-action="skin-search">Найти</button></div>'
       + '<div class="skin-sites"><button class="skin-site-card interactive" data-action="skin-site" data-site="namemc"><b>NameMC</b><small>Популярные скины игроков и каталог</small><span>Открыть каталог ↗</span></button><button class="skin-site-card interactive" data-action="skin-site" data-site="planet"><b>Planet Minecraft</b><small>Работы сообщества и подборки</small><span>Открыть каталог ↗</span></button></div>'
-      + '<div class="skin-provider-note"><b>Подключить скин TLauncher</b><p>Открой сайт TLauncher, зарегистрируйся или войди и установи скин в профиле. Вернись в SU35 и введи игровой ник — лаунчер загрузит публичную текстуру в «Мои скины». Пароль вводится только на сайте TLauncher.</p>'
-      + '<div class="skin-provider-actions"><button class="primary-btn interactive" data-action="skin-tlauncher-register">Регистрация и загрузка скина</button><button class="outline-btn interactive" data-action="skin-tlauncher-login">Войти и загрузить скин</button><button class="outline-btn interactive" data-action="skin-tlauncher-profile">Запустить TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-guide">Инструкция</button></div><small class="skin-provider-hint">Загрузка по нику не является авторизацией и не подтверждает владение аккаунтом. Для отображения скина в игре нужен поддерживаемый TLauncher-способ запуска и версия с отметкой TL.</small></div></div>';
+      + '<div class="skin-provider-note"><b>Официальный вход через TLauncher</b><p>SU35 не запрашивает и не хранит пароль. Нажми «Войти через TLauncher» — откроется установленное приложение TLauncher, где ты авторизуешься напрямую у разработчика. После входа запускай Minecraft с версией, отмеченной значком TL.</p>'
+      + '<div class="skin-provider-actions"><button class="primary-btn interactive" data-action="skin-tlauncher-login">Войти через TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-register">Создать аккаунт TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-import">Импортировать публичный скин по нику</button><button class="outline-btn interactive" data-action="skin-tlauncher-guide">Инструкция TLauncher</button></div><small class="skin-provider-hint">Авторизация выполняется только в официальном приложении TLauncher. SU35 не получает токен или подтверждение входа: публичный скин по нику — отдельная функция и не является проверкой аккаунта.</small></div></div>';
   }
   const preview = selectedSkin?.exists
     ? '<div class="skin-preview-wrap"><img class="skin-preview-image" src="' + selectedSkin.dataUrl + '" alt="Предпросмотр выбранного скина"><div class="skin-dimensions">' + selectedSkin.width + ' × ' + selectedSkin.height + ' · PNG</div></div>'
@@ -405,15 +405,23 @@ async function handleAction(action, target) {
     case 'skin-clear': { const result = await callApi('clearSkin'); selectedSkin = result; skinLibrary = await callApi('listSkins'); renderScreen(); toast('Скин снят. Файл остался в библиотеке.'); return; }
     case 'skin-site': { const sites = { namemc: 'https://namemc.com/minecraft-skins', planet: 'https://www.planetminecraft.com/skins/' }; await callApi('openExternal', sites[target.dataset.site] || sites.namemc); return; }
     case 'skin-search': { const query = $('#skin-query')?.value.trim(); if (!query) return toast('Введи, какой скин ищешь.', 'error'); await callApi('openExternal', 'https://www.google.com/search?q=' + encodeURIComponent('Minecraft skin ' + query + ' site:namemc.com OR site:planetminecraft.com')); return; }
-    case 'skin-tlauncher-register':
     case 'skin-tlauncher-login': {
-      const url = action === 'skin-tlauncher-register' ? 'https://tlauncher.org/en/reg/' : 'https://tlauncher.org/en/login/';
-      await callApi('openExternal', url);
-      const nickname = await modal({ title: 'Заверши вход в TLauncher', message: 'После регистрации или входа и установки скина в профиле вернись сюда и введи игровой никнейм TLauncher. Пароль не вводи в SU35.', input: true, placeholder: 'Твой никнейм TLauncher', confirmText: 'Загрузить мой скин' });
+      const result = await callApi('launchTLauncher');
+      toast(result.message || 'Официальный TLauncher открыт. Войди там в свой аккаунт.');
+      return;
+    }
+    case 'skin-tlauncher-register': {
+      await callApi('openExternal', 'https://tlauncher.org/en/reg/');
+      const result = await callApi('launchTLauncher');
+      toast(result.message || 'Страница регистрации и TLauncher открыты.');
+      return;
+    }
+    case 'skin-tlauncher-import': {
+      const nickname = await modal({ title: 'Импорт публичного скина', message: 'Введи игровой никнейм, у которого уже установлен публичный скин TLauncher. Это не проверяет вход и не связывает аккаунт с SU35.', input: true, placeholder: 'Никнейм TLauncher', confirmText: 'Импортировать скин' });
       if (nickname === null) return;
       const result = await callApi('importTLauncherSkin', nickname);
       skinLibrary = result.library; selectedSkin = result.selected; skinTab = 'mine'; renderScreen();
-      toast('Скин TLauncher загружен и выбран в SU35.');
+      toast('Публичный скин импортирован в библиотеку SU35.');
       return;
     }
     case 'skin-tlauncher-profile': { const result = await callApi('launchTLauncher'); toast(result.message || 'TLauncher открыт.'); return; }
