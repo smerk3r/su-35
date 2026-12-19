@@ -1,7 +1,7 @@
 {
   "name": "su35-client",
-  "version": "0.1.1",
-  "description": "SU-35 Client — dark desktop companion for Minecraft profiles and mods",
+  "version": "0.2.0",
+  "description": "SU35 CLIENT — Minecraft launcher, Modrinth manager and Windows system tools",
   "main": "src/main.js",
   "author": "smerk3r",
   "license": "MIT",
@@ -44,6 +44,22 @@
       "deleteAppDataOnUninstall": false,
       "include": "installer.nsh",
       "runAfterFinish": true
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "smerk3r",
+        "repo": "su-35",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/smerk3r/su-35.git"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "minecraft-launcher-core": "3.18.2"
   }
 }
