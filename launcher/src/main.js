@@ -340,3 +340,299 @@ handle('game:launch-official', async () => {
   await shell.openExternal('https://www.minecraft.net/download');
   return { opened: false, message: 'Официальный лаунчер не найден. Открыта страница загрузки Minecraft Launcher.' };
 });
+
+// ── SU35 CLIENT 0.2.0 services ─────────────────────────────────────────────
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const crypto = require('node:crypto');
+const execFileAsync = promisify(execFile);
+const runningGames = new Map();
+let cachedVersions = { at: 0, data: null };
+let updaterAvailable = false;
+let updaterDownloaded = false;
+let autoUpdater = null;
+try {
+  ({ autoUpdater } = require('electron-updater'));
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('checking-for-update', () => sendUpdateState({ status: 'checking' }));
+  autoUpdater.on('update-available', info => { updaterAvailable = true; sendUpdateState({ status: 'available', version: info.version }); });
+  autoUpdater.on('update-not-available', info => { updaterAvailable = false; sendUpdateState({ status: 'current', version: info.version }); });
+  autoUpdater.on('download-progress', progress => sendUpdateState({ status: 'downloading', percent: Math.round(progress.percent) }));
+  autoUpdater.on('update-downloaded', info => { updaterDownloaded = true; sendUpdateState({ status: 'downloaded', version: info.version }); });
+  autoUpdater.on('error', error => sendUpdateState({ status: 'error', message: error.message }));
+} catch (error) {
+  console.warn('Updater unavailable:', error.message);
+}
+
+function sendUpdateState(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', payload);
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url, {
+    headers: { 'User-Agent': 'SU35-CLIENT/0.2.0 (https://github.com/smerk3r/su-35)' },
+    signal: AbortSignal.timeout(30000)
+  });
+  if (!response.ok) throw new Error('Сервис ответил HTTP ' + response.status + ': ' + new URL(url).hostname);
+  return response.json();
+}
+
+function safeModFilename(name) {
+  const cleaned = path.basename(String(name || '')).replace(/[<>:"/\\\\|?*\\x00-\\x1F]/g, '_').trim();
+  if (!cleaned || !cleaned.toLowerCase().endsWith('.jar')) throw new Error('Modrinth вернул некорректное имя .jar-файла.');
+  return cleaned.slice(0, 180);
+}
+
+handle('catalog:versions', async ({ includeSnapshots = false } = {}) => {
+  if (cachedVersions.data && Date.now() - cachedVersions.at < 10 * 60 * 1000) {
+    return cachedVersions.data.filter(v => includeSnapshots || v.type === 'release');
+  }
+  const manifest = await fetchJson('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
+  if (!Array.isArray(manifest.versions)) throw new Error('Манифест Minecraft имеет неизвестный формат.');
+  cachedVersions = {
+    at: Date.now(),
+    data: manifest.versions.map(v => ({ id: v.id, type: v.type, releaseTime: v.releaseTime, url: v.url }))
+  };
+  return cachedVersions.data.filter(v => includeSnapshots || v.type === 'release');
+});
+
+handle('modrinth:search', async ({ query = '', version, loader = 'Fabric', offset = 0 } = {}) => {
+  const params = new URLSearchParams();
+  if (String(query).trim()) params.set('query', String(query).trim().slice(0, 100));
+  params.set('limit', '30');
+  params.set('offset', String(Math.max(0, Math.min(300, Number(offset) || 0))));
+  params.set('index', 'relevance');
+  const facets = [['project_type:mod']];
+  if (version) facets.push(['versions:' + String(version).slice(0, 20)]);
+  if (['Fabric', 'Forge', 'NeoForge', 'Quilt'].includes(loader)) facets.push(['categories:' + loader.toLowerCase()]);
+  params.set('facets', JSON.stringify(facets));
+  const result = await fetchJson('https://api.modrinth.com/v2/search?' + params.toString());
+  return {
+    totalHits: result.total_hits || 0,
+    hits: (result.hits || []).map(project => ({
+      id: project.project_id,
+      slug: project.slug,
+      title: project.title,
+      description: project.description,
+      icon: project.icon_url || null,
+      downloads: project.downloads || 0,
+      author: project.author || '',
+      categories: project.categories || [],
+      url: 'https://modrinth.com/mod/' + encodeURIComponent(project.slug)
+    }))
+  };
+});
+
+handle('modrinth:install', async ({ projectId, buildId } = {}) => {
+  if (!/^[A-Za-z0-9]{8,64}$/.test(String(projectId || ''))) throw new Error('Некорректный ID проекта Modrinth.');
+  const state = readState();
+  const build = state.builds.find(item => item.id === buildId);
+  if (!build) throw new Error('Сборка не найдена.');
+  const loader = String(build.loader || 'Fabric').toLowerCase();
+  const versionsUrl = new URL('https://api.modrinth.com/v2/project/' + encodeURIComponent(projectId) + '/version');
+  versionsUrl.searchParams.set('game_versions', JSON.stringify([build.version]));
+  versionsUrl.searchParams.set('loaders', JSON.stringify([loader]));
+  const versions = await fetchJson(versionsUrl.toString());
+  const release = (versions || []).find(item => item.version_type === 'release') || versions?.[0];
+  if (!release || !Array.isArray(release.files) || !release.files.length) {
+    throw new Error('Для ' + build.version + ' и ' + build.loader + ' нет подходящей версии этого мода.');
+  }
+  const file = release.files.find(item => item.primary) || release.files[0];
+  const fileUrl = new URL(file.url);
+  if (fileUrl.protocol !== 'https:' || !['cdn.modrinth.com', 'cdn-raw.modrinth.com'].includes(fileUrl.hostname)) {
+    throw new Error('Неожиданный адрес скачивания Modrinth.');
+  }
+  const filename = safeModFilename(file.filename || 'mod.jar');
+  const dir = path.join(instancePath(build.id), 'mods');
+  fs.mkdirSync(dir, { recursive: true });
+  const destination = path.join(dir, filename);
+  if (fs.existsSync(destination)) throw new Error('Этот мод уже установлен.');
+  const response = await fetch(fileUrl, { signal: AbortSignal.timeout(120000), headers: { 'User-Agent': 'SU35-CLIENT/0.2.0' } });
+  if (!response.ok) throw new Error('Не удалось скачать мод: HTTP ' + response.status);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > 200 * 1024 * 1024) throw new Error('Размер файла мода недопустим.');
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('Скачанный файл не похож на корректный архив .jar.');
+  fs.writeFileSync(destination, bytes, { flag: 'wx' });
+  return { filename, size: bytes.length, project: release.name || release.version_number, mods: listModsFor(build.id) };
+});
+
+handle('mods:delete', ({ id, storedName } = {}) => {
+  const dir = path.resolve(instancePath(id), 'mods');
+  if (typeof storedName !== 'string' || /[\\\\/]/.test(storedName)) throw new Error('Некорректное имя файла.');
+  const file = path.resolve(dir, storedName);
+  if (!file.startsWith(dir + path.sep) || !fs.existsSync(file)) throw new Error('Файл мода не найден.');
+  fs.unlinkSync(file);
+  return listModsFor(id);
+});
+
+handle('game:launch-build', async (buildId) => {
+  if (process.platform !== 'win32') throw new Error('Запуск Minecraft из SU35 в этой сборке доступен для Windows.');
+  const state = readState();
+  const build = state.builds.find(item => item.id === buildId);
+  if (!build) throw new Error('Сборка не найдена.');
+  const nickname = String(state.profile.nickname || '').trim();
+  if (!/^[A-Za-z0-9_]{1,16}$/.test(nickname)) throw new Error('Для локального профиля используй ник из латинских букв, цифр и подчёркивания (до 16 символов).');
+  if (!['Fabric', 'Vanilla'].includes(build.loader)) throw new Error('Сейчас поддерживаются Vanilla и Fabric. Для этой сборки выбери один из них.');
+  const { Client, Authenticator } = require('minecraft-launcher-core');
+  const gameRoot = instancePath(build.id);
+  fs.mkdirSync(gameRoot, { recursive: true });
+  let customVersion;
+  if (build.loader === 'Fabric') {
+    const loaderList = await fetchJson('https://meta.fabricmc.net/v2/versions/loader/' + encodeURIComponent(build.version));
+    const selected = (loaderList || []).find(item => item.loader?.stable) || loaderList?.[0];
+    if (!selected?.loader?.version) throw new Error('Fabric пока не выпустил загрузчик для Minecraft ' + build.version + '.');
+    const profileUrl = 'https://meta.fabricmc.net/v2/versions/loader/' + encodeURIComponent(build.version) + '/' + encodeURIComponent(selected.loader.version) + '/profile/json';
+    const profile = await fetchJson(profileUrl);
+    const id = String(profile.id || ('fabric-loader-' + selected.loader.version + '-' + build.version)).replace(/[^A-Za-z0-9._-]/g, '-');
+    const versionDir = path.join(gameRoot, 'versions', id);
+    fs.mkdirSync(versionDir, { recursive: true });
+    fs.writeFileSync(path.join(versionDir, id + '.json'), JSON.stringify({ ...profile, id }, null, 2), 'utf8');
+    customVersion = id;
+  }
+  const launcher = new Client();
+  launcher.on('debug', line => {
+    try { fs.appendFileSync(path.join(paths().logs, 'minecraft-launcher.log'), String(line) + '\\n'); } catch {}
+  });
+  launcher.on('data', line => {
+    try { fs.appendFileSync(path.join(paths().logs, 'minecraft-game.log'), String(line) + '\\n'); } catch {}
+  });
+  const maxMemory = Math.max(2048, Math.min(16384, Number(state.settings.memoryMb) || 4096));
+  const options = {
+    authorization: Authenticator.getAuth(nickname),
+    root: gameRoot,
+    version: { number: build.version, type: 'release', ...(customVersion ? { custom: customVersion } : {}) },
+    memory: { min: '1024M', max: maxMemory + 'M' },
+    overrides: { detached: true }
+  };
+  const child = await launcher.launch(options);
+  if (!child || !child.pid) throw new Error('Minecraft не запустился: лаунчер не вернул процесс игры.');
+  runningGames.set(child.pid, { pid: child.pid, build: build.name, startedAt: Date.now() });
+  child.once('close', () => runningGames.delete(child.pid));
+  child.once('error', () => runningGames.delete(child.pid));
+  return { pid: child.pid, message: 'Minecraft запускается. Первая установка может занять несколько минут.' };
+});
+
+function startupId(key, name) {
+  return crypto.createHash('sha256').update(key + '|' + name).digest('hex').slice(0, 20);
+}
+const STARTUP_KEYS = [
+  { key: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', scope: 'Пользователь' },
+  { key: 'HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', scope: 'Все пользователи' },
+  { key: 'HKLM\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run', scope: '32-bit приложения' }
+];
+
+async function queryStartup() {
+  const state = readState();
+  const enabled = [];
+  if (process.platform === 'win32') {
+    for (const entry of STARTUP_KEYS) {
+      try {
+        const { stdout } = await execFileAsync('reg.exe', ['query', entry.key], { windowsHide: true, maxBuffer: 1024 * 1024 });
+        for (const line of stdout.split(/\\r?\\n/)) {
+          const match = line.match(/^\\s{4}(.+?)\\s+REG_(SZ|EXPAND_SZ)\\s+(.*)$/i);
+          if (!match) continue;
+          enabled.push({ id: startupId(entry.key, match[1].trim()), name: match[1].trim(), command: match[3].trim(), key: entry.key, scope: entry.scope, enabled: true });
+        }
+      } catch { /* a missing or inaccessible key is normal */ }
+    }
+  }
+  const disabled = Array.isArray(state.disabledStartup) ? state.disabledStartup.map(item => ({ ...item, enabled: false })) : [];
+  return { items: [...enabled, ...disabled], ownAutostart: Boolean(app.getLoginItemSettings().openAtLogin) };
+}
+
+handle('system:startup-list', queryStartup);
+handle('system:startup-own', (enabled) => {
+  if (process.platform !== 'win32') throw new Error('Автозапуск доступен только в Windows.');
+  app.setLoginItemSettings({ openAtLogin: Boolean(enabled), path: process.execPath, args: ['--autostart'] });
+  const state = readState();
+  state.settings.startWithWindows = Boolean(enabled);
+  writeState(state);
+  return queryStartup();
+});
+handle('system:startup-action', async ({ id, action } = {}) => {
+  if (process.platform !== 'win32') throw new Error('Управление автозапуском доступно только в Windows.');
+  const current = await queryStartup();
+  const item = current.items.find(entry => entry.id === id);
+  if (!item) throw new Error('Запись автозапуска не найдена. Обнови список.');
+  if (item.name.toLowerCase() === 'su35 client') throw new Error('Собственный автозапуск SU35 переключается отдельным переключателем.');
+  const state = readState();
+  if (!Array.isArray(state.disabledStartup)) state.disabledStartup = [];
+  if (action === 'disable' && item.enabled) {
+    state.disabledStartup.push({ id: item.id, name: item.name, command: item.command, key: item.key, scope: item.scope });
+    const { stderr } = await execFileAsync('reg.exe', ['delete', item.key, '/v', item.name, '/f'], { windowsHide: true });
+    if (stderr && stderr.trim()) throw new Error(stderr.trim());
+    writeState(state);
+    return queryStartup();
+  }
+  if (action === 'enable' && !item.enabled) {
+    const saved = state.disabledStartup.find(entry => entry.id === id);
+    if (!saved) throw new Error('Не найдена сохранённая команда автозапуска.');
+    await execFileAsync('reg.exe', ['add', saved.key, '/v', saved.name, '/t', 'REG_SZ', '/d', saved.command, '/f'], { windowsHide: true });
+    state.disabledStartup = state.disabledStartup.filter(entry => entry.id !== id);
+    writeState(state);
+    return queryStartup();
+  }
+  if (action === 'remove') {
+    if (item.enabled) await execFileAsync('reg.exe', ['delete', item.key, '/v', item.name, '/f'], { windowsHide: true });
+    state.disabledStartup = state.disabledStartup.filter(entry => entry.id !== id);
+    writeState(state);
+    return queryStartup();
+  }
+  throw new Error('Неизвестное действие автозапуска.');
+});
+
+const PROTECTED_PROCESSES = new Set([
+  'system', 'system idle process', 'registry', 'smss.exe', 'csrss.exe', 'wininit.exe',
+  'services.exe', 'lsass.exe', 'winlogon.exe', 'svchost.exe', 'dwm.exe', 'fontdrvhost.exe',
+  'memory compression', 'secure system', 'sihost.exe'
+]);
+handle('system:process-list', async () => {
+  if (process.platform !== 'win32') throw new Error('Список процессов доступен только в Windows.');
+  const script = "$ErrorActionPreference='SilentlyContinue'; Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ProcessId -ne " + process.pid + " } | Select-Object ProcessId,Name,ExecutablePath,CommandLine,WorkingSetSize | ConvertTo-Json -Compress";
+  const encoded = Buffer.from(script, 'utf16le').toString('base64');
+  const { stdout } = await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 20000 });
+  let rows = [];
+  try { const parsed = JSON.parse(stdout.trim() || '[]'); rows = Array.isArray(parsed) ? parsed : [parsed]; } catch { throw new Error('Windows вернула неизвестный формат списка процессов.'); }
+  return rows
+    .filter(row => row && Number(row.ProcessId) > 0 && !PROTECTED_PROCESSES.has(String(row.Name).toLowerCase()))
+    .map(row => ({
+      pid: Number(row.ProcessId),
+      name: String(row.Name || 'Приложение'),
+      path: String(row.ExecutablePath || ''),
+      memory: Number(row.WorkingSetSize || 0),
+      isGame: runningGames.has(Number(row.ProcessId))
+    }))
+    .filter(row => row.pid !== process.pid)
+    .sort((a, b) => b.memory - a.memory);
+});
+handle('system:process-stop', async (pidValue) => {
+  const pid = Number(pidValue);
+  if (!Number.isSafeInteger(pid) || pid <= 0 || pid === process.pid || pid === process.ppid) throw new Error('Этот процесс нельзя закрыть из SU35.');
+  if (runningGames.has(pid)) {
+    try { process.kill(pid); } catch (error) { throw new Error('Не удалось остановить Minecraft: ' + error.message); }
+    return { stopped: true, message: 'Процесс Minecraft остановлен.' };
+  }
+  const script = "$ErrorActionPreference='Stop'; $p=Get-CimInstance Win32_Process -Filter 'ProcessId = " + pid + "'; if (!$p -or !$p.ExecutablePath) { throw 'Процесс не найден или защищён Windows' }; $blocked=@('smss.exe','csrss.exe','wininit.exe','services.exe','lsass.exe','winlogon.exe','svchost.exe','dwm.exe','system'); if ($blocked -contains $p.Name.ToLower()) { throw 'Системный процесс защищён' }; Stop-Process -Id " + pid + " -Force";
+  const encoded = Buffer.from(script, 'utf16le').toString('base64');
+  await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { windowsHide: true, timeout: 15000 });
+  runningGames.delete(pid);
+  return { stopped: true, message: 'Процесс закрыт.' };
+});
+
+handle('updates:check', async () => {
+  if (!app.isPackaged) return { status: 'development', message: 'Проверка обновлений доступна в установленной версии.' };
+  if (!autoUpdater) throw new Error('Модуль обновления не загрузился.');
+  const result = await autoUpdater.checkForUpdates();
+  return { status: result?.updateInfo ? 'checking' : 'checking', version: app.getVersion() };
+});
+handle('updates:install', () => {
+  if (!updaterDownloaded || !autoUpdater) throw new Error('Обновление ещё не скачано.');
+  autoUpdater.quitAndInstall();
+  return { status: 'installing' };
+});
+handle('app:quit', () => {
+  app.quit();
+  return { closed: true };
+});
+
