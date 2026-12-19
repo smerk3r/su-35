@@ -17,6 +17,7 @@ function paths() {
     instances: path.join(root, 'instances'),
     backups: path.join(root, 'backups'),
     downloads: path.join(root, 'downloads'),
+    music: path.join(root, 'music'),
     skins: path.join(root, 'skins'),
     logs: path.join(root, 'logs'),
     config: path.join(root, 'settings.json'),
@@ -38,6 +39,7 @@ function defaults() {
       fullscreen: false,
       startWithWindows: false,
       autoCloseBeforeLaunch: false,
+      autoUpdates: false,
       autoCloseApps: []
     },
     selectedBuildId: 'default',
@@ -47,7 +49,7 @@ function defaults() {
 
 function ensureLayout(state) {
   const p = paths();
-  for (const directory of [p.root, p.instances, p.backups, p.downloads, p.skins, p.logs]) {
+  for (const directory of [p.root, p.instances, p.backups, p.downloads, p.music, p.skins, p.logs]) {
     fs.mkdirSync(directory, { recursive: true });
   }
 
@@ -165,9 +167,9 @@ app.whenReady().then(() => {
   readState();
   createWindow();
   if (app.isPackaged && autoUpdater) {
-    setTimeout(() => autoUpdater.checkForUpdates().catch(error => {
-      sendUpdateState({ status: 'error', message: error.message });
-    }), 7000);
+    setTimeout(() => {
+      if (readState().settings.autoUpdates) autoUpdater.checkForUpdates().catch(error => sendUpdateState({ status: 'error', message: error.message }));
+    }, 7000);
   }
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
@@ -197,6 +199,7 @@ handle('state:get', () => {
       currentMods: path.join(currentBuild, 'mods'),
       backups: p.backups,
       downloads: p.downloads,
+      music: p.music,
       logs: p.logs
     }
   };
@@ -205,7 +208,7 @@ handle('state:get', () => {
 handle('state:update-settings', (patch) => {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Некорректные настройки.');
   const state = readState();
-  const allowed = ['animations', 'language', 'sounds', 'compactMode', 'closeToTray', 'memoryMb', 'fullscreen', 'autoCloseBeforeLaunch'];
+  const allowed = ['animations', 'language', 'sounds', 'compactMode', 'closeToTray', 'memoryMb', 'fullscreen', 'autoCloseBeforeLaunch', 'autoUpdates'];
   if ('language' in patch && !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(String(patch.language))) throw new Error('Некорректный код языка.');
   for (const key of allowed) if (key in patch) state.settings[key] = patch[key];
   if (typeof patch.gameDirectory === 'string') state.settings.gameDirectory = path.resolve(patch.gameDirectory);
@@ -344,8 +347,9 @@ handle('app:open-folder', async (folder) => {
 handle('app:open-external', (url) => {
   const parsed = new URL(String(url));
   const minecraftUrl = ['https://www.minecraft.net/download', 'https://www.minecraft.net/'].includes(parsed.href);
-  const tlauncherUrl = parsed.protocol === 'https:' && ['tlauncher.org', 'www.tlauncher.org'].includes(parsed.hostname);
-  if (!minecraftUrl && !tlauncherUrl) throw new Error('Этот адрес не разрешён.');
+  const allowedHosts = ['tlauncher.org','www.tlauncher.org','music.youtube.com','youtube.com','www.youtube.com','open.spotify.com','minecraftskins.com','www.minecraftskins.com','planetminecraft.com','www.planetminecraft.com','namemc.com','www.namemc.com'];
+  const trustedExternal = parsed.protocol === 'https:' && allowedHosts.includes(parsed.hostname);
+  if (!minecraftUrl && !trustedExternal) throw new Error('Этот адрес не разрешён.');
   return shell.openExternal(parsed.href);
 });
 handle('game:launch-official', async () => {
@@ -376,8 +380,8 @@ let updaterDownloaded = false;
 let autoUpdater = null;
 try {
   ({ autoUpdater } = require('electron-updater'));
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.on('checking-for-update', () => sendUpdateState({ status: 'checking' }));
   autoUpdater.on('update-available', info => { updaterAvailable = true; sendUpdateState({ status: 'available', version: info.version }); });
   autoUpdater.on('update-not-available', info => { updaterAvailable = false; sendUpdateState({ status: 'current', version: info.version }); });
@@ -843,6 +847,11 @@ handle('updates:check', async () => {
   const result = await autoUpdater.checkForUpdates();
   return { status: result?.updateInfo ? 'checking' : 'checking', version: app.getVersion() };
 });
+handle('updates:download', async () => {
+  if (!updaterAvailable || !autoUpdater) throw new Error('Сначала проверь наличие новой версии.');
+  await autoUpdater.downloadUpdate();
+  return { status: 'downloading' };
+});
 handle('updates:install', () => {
   if (!updaterDownloaded || !autoUpdater) throw new Error('Обновление ещё не скачано.');
   autoUpdater.quitAndInstall();
@@ -855,50 +864,134 @@ handle('app:quit', () => {
 
 
 
-const SKIN_FILE = () => path.join(paths().skins, 'selected.png');
-function getSelectedSkin() {
-  const file = SKIN_FILE();
-  if (!fs.existsSync(file)) return { exists: false };
+function safeSkinId(value) {
+  const id = String(value || '');
+  if (!/^skin_[a-f0-9-]{8,80}\.png$/i.test(id)) throw new Error('Некорректный идентификатор скина.');
+  return id;
+}
+function readPngSkin(file) {
   const data = fs.readFileSync(file);
-  if (data.length < 24 || data.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
-    throw new Error('Сохранённый файл скина повреждён.');
+  if (data.length < 24 || data.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') throw new Error('Файл скина не является корректным PNG.');
+  const width = data.readUInt32BE(16), height = data.readUInt32BE(20);
+  if (!((width === 64 && (height === 32 || height === 64)) || (width === 128 && (height === 64 || height === 128)))) {
+    throw new Error('Поддерживаются размеры 64×32, 64×64, 128×64 и 128×128.');
   }
-  return {
-    exists: true,
-    name: path.basename(file),
-    width: data.readUInt32BE(16),
-    height: data.readUInt32BE(20),
-    dataUrl: 'data:image/png;base64,' + data.toString('base64')
-  };
+  return { data, width, height };
+}
+function skinSelectionPath() { return path.join(paths().skins, 'selection.json'); }
+function readSkinSelection() {
+  try { return JSON.parse(fs.readFileSync(skinSelectionPath(), 'utf8')).id || null; } catch { return null; }
+}
+function writeSkinSelection(id) {
+  fs.writeFileSync(skinSelectionPath(), JSON.stringify({ id }, null, 2), 'utf8');
+}
+function listSkinLibrary() {
+  const dir = paths().skins;
+  fs.mkdirSync(dir, { recursive: true });
+  const selectedId = readSkinSelection();
+  const items = fs.readdirSync(dir).filter(name => /^skin_[a-f0-9-]{8,80}\.png$/i.test(name)).map(name => {
+    try {
+      const file = path.join(dir, name);
+      const { width, height } = readPngSkin(file);
+      return { id: name, name: name.replace(/^skin_[a-f0-9-]+_?/i, '').replace(/\.png$/i, '') || 'Мой скин', width, height, selected: name === selectedId };
+    } catch { return null; }
+  }).filter(Boolean);
+  return { items, selectedId };
+}
+function getSelectedSkin() {
+  const dir = paths().skins;
+  let id = readSkinSelection();
+  if (!id && fs.existsSync(path.join(dir, 'selected.png'))) {
+    const legacy = path.join(dir, 'selected.png');
+    try {
+      readPngSkin(legacy);
+      id = 'skin_' + crypto.randomUUID() + '_imported.png';
+      fs.copyFileSync(legacy, path.join(dir, id));
+      writeSkinSelection(id);
+    } catch {}
+  }
+  if (!id) return { exists: false };
+  const safeId = safeSkinId(id);
+  const file = path.join(dir, safeId);
+  if (!fs.existsSync(file)) return { exists: false };
+  const { data, width, height } = readPngSkin(file);
+  return { exists: true, id: safeId, name: safeId.replace(/^skin_[a-f0-9-]+_?/i, '').replace(/\.png$/i, ''), width, height, dataUrl: 'data:image/png;base64,' + data.toString('base64') };
 }
 handle('skin:get', getSelectedSkin);
+handle('skin:list', listSkinLibrary);
 handle('skin:choose', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Выбери PNG-скин Minecraft',
+    title: 'Добавить скин в библиотеку SU35',
     properties: ['openFile'],
-    filters: [{ name: 'PNG skin', extensions: ['png'] }]
+    filters: [{ name: 'Minecraft skin (PNG)', extensions: ['png'] }]
   });
-  if (result.canceled || !result.filePaths[0]) return getSelectedSkin();
-  const source = result.filePaths[0];
-  const stat = fs.statSync(source);
+  if (result.canceled || !result.filePaths[0]) return { library: listSkinLibrary(), selected: getSelectedSkin() };
+  const source = result.filePaths[0], stat = fs.statSync(source);
   if (!stat.isFile() || stat.size > 2 * 1024 * 1024) throw new Error('PNG должен быть меньше 2 МБ.');
-  const data = fs.readFileSync(source);
-  if (data.length < 24 || data.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
-    throw new Error('Выбранный файл не является корректным PNG.');
-  }
-  const width = data.readUInt32BE(16);
-  const height = data.readUInt32BE(20);
-  if (!((width === 64 && (height === 32 || height === 64)) || (width === 128 && (height === 64 || height === 128)))) {
-    throw new Error('Поддерживаются стандартные размеры 64×32, 64×64, 128×64 и 128×128.');
-  }
-  fs.mkdirSync(paths().skins, { recursive: true });
-  fs.copyFileSync(source, SKIN_FILE());
-  return getSelectedSkin();
+  const { width, height } = readPngSkin(source);
+  const original = path.basename(source, path.extname(source)).replace(/[^a-zA-Z0-9а-яА-Я_-]/g, '_').slice(0, 40) || 'skin';
+  const id = 'skin_' + crypto.randomUUID() + '_' + original + '.png';
+  fs.copyFileSync(source, path.join(paths().skins, id));
+  writeSkinSelection(id);
+  return { library: listSkinLibrary(), selected: getSelectedSkin(), added: id };
 });
-handle('skin:clear', () => {
-  const file = SKIN_FILE();
+handle('skin:select', (id) => {
+  const safeId = safeSkinId(id);
+  const file = path.join(paths().skins, safeId);
+  if (!fs.existsSync(file)) throw new Error('Скин не найден в библиотеке.');
+  readPngSkin(file);
+  writeSkinSelection(safeId);
+  return { library: listSkinLibrary(), selected: getSelectedSkin() };
+});
+handle('skin:delete', (id) => {
+  const safeId = safeSkinId(id), file = path.join(paths().skins, safeId);
   if (fs.existsSync(file)) fs.unlinkSync(file);
-  return { exists: false };
+  if (readSkinSelection() === safeId) writeSkinSelection(null);
+  return { library: listSkinLibrary(), selected: getSelectedSkin() };
+});
+handle('skin:clear', () => { writeSkinSelection(null); return { exists: false }; });
+
+const AUDIO_EXTENSIONS = new Set(['.mp3','.wav','.ogg','.m4a','.flac']);
+function listMusic() {
+  const dir = paths().music;
+  fs.mkdirSync(dir, { recursive: true });
+  return fs.readdirSync(dir).filter(name => /^track_[a-f0-9-]{8,80}\.[a-z0-9]+$/i.test(name)).map(name => {
+    const file = path.join(dir, name), stat = fs.statSync(file);
+    return { id: name, name: name.replace(/^track_[a-f0-9-]+_?/i, '').replace(/\.[^.]+$/, ''), size: stat.size };
+  }).sort((a,b) => a.name.localeCompare(b.name));
+}
+handle('music:list', listMusic);
+handle('music:choose', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Добавить свою музыку',
+    properties: ['openFile'],
+    filters: [{ name: 'Audio', extensions: ['mp3','wav','ogg','m4a','flac'] }]
+  });
+  if (result.canceled || !result.filePaths[0]) return listMusic();
+  const source = result.filePaths[0], stat = fs.statSync(source), ext = path.extname(source).toLowerCase();
+  if (!AUDIO_EXTENSIONS.has(ext) || stat.size > 30 * 1024 * 1024) throw new Error('Поддерживаются MP3, WAV, OGG, M4A и FLAC до 30 МБ.');
+  const base = path.basename(source, ext).replace(/[^a-zA-Z0-9а-яА-Я _-]/g, '_').slice(0, 48) || 'track';
+  const id = 'track_' + crypto.randomUUID() + '_' + base + ext;
+  fs.copyFileSync(source, path.join(paths().music, id));
+  return listMusic();
+});
+handle('music:read', (id) => {
+  const name = String(id || '');
+  if (!/^track_[a-f0-9-]{8,80}_[a-zA-Z0-9а-яА-Я _-]{1,48}\.(mp3|wav|ogg|m4a|flac)$/i.test(name)) throw new Error('Некорректный идентификатор аудио.');
+  const file = path.join(paths().music, name);
+  if (!fs.existsSync(file)) throw new Error('Трек не найден.');
+  const ext = path.extname(file).toLowerCase();
+  const mime = ({'.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.m4a':'audio/mp4','.flac':'audio/flac'})[ext];
+  const data = fs.readFileSync(file);
+  if (data.length > 30 * 1024 * 1024) throw new Error('Файл слишком большой.');
+  return { name: path.basename(file, ext), dataUrl: 'data:' + mime + ';base64,' + data.toString('base64') };
+});
+handle('music:delete', (id) => {
+  const name = String(id || '');
+  if (!/^track_[a-f0-9-]{8,80}_[a-zA-Z0-9а-яА-Я _-]{1,48}\.(mp3|wav|ogg|m4a|flac)$/i.test(name)) throw new Error('Некорректный идентификатор аудио.');
+  const file = path.join(paths().music, name);
+  if (fs.existsSync(file)) fs.unlinkSync(file);
+  return listMusic();
 });
 handle('i18n:list', async () => {
   const manifest = await fetchJson('https://raw.githubusercontent.com/smerk3r/su-35/main/launcher/lang/manifest.json');
