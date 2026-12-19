@@ -37,6 +37,24 @@
     "Как это работает": "How it works",
     "Выбирай и просматривай свой скин. Для публичного TLauncher-скина используй официальный профиль TLauncher.": "Choose and preview your skin. Use your official TLauncher profile for a public TLauncher skin.",
     "Файл хранится в папке данных SU35 и не отправляется на сторонние серверы.": "The file is stored in SU35 data and is not sent to third-party servers.",
-    "Профиль игрока": "Player profile"
+    "Профиль игрока": "Player profile",
+    "Музыка": "Music",
+    "Твоя музыка": "Your music",
+    "Найти музыку": "Find music",
+    "Спокойная музыка Minecraft": "Calm Minecraft music",
+    "Найти C418 и атмосферные саундтреки": "Find C418 and ambient soundtracks",
+    "Добавить аудиофайл": "Add audio file",
+    "Мои треки": "My tracks",
+    "ТВОЯ КОЛЛЕКЦИЯ": "YOUR COLLECTION",
+    "Из интернета": "From the internet",
+    "Каталоги скинов": "Skin catalogs",
+    "Добавить скин": "Add skin",
+    "Найти": "Search",
+    "Открыть каталог ↗": "Open catalog ↗",
+    "Твоя коллекция": "Your collection",
+    "Храни свои скины в SU35, выбирай любимый и открывай каталоги сообщества.": "Keep your skins in SU35, choose your favorite, and browse community catalogs.",
+    "Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. SU35 пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.": "A TL skin requires TLauncher sign-in and a game version marked TL. SU35 currently uses local sign-in and cannot replace TLauncher authentication or guarantee TL skins in its own session.",
+    "Встроенный плеер воспроизводит добавленные тобой аудиофайлы. Музыка из онлайн-сервисов открывается на их официальных страницах.": "The built-in player plays audio files you add. Online music opens on the services' official pages.",
+    "Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.": "A calm background for gaming, your own audio library, and quick music search online."
   }
 }
