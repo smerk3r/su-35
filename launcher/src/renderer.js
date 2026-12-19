@@ -396,6 +396,7 @@ async function doPlay() {
 async function handleAction(action, target) {
   const id = target.dataset.id;
   switch (action) {
+    case 'open-companion': { await callApi('openCompanion'); toast('SU35 Companion открыт.'); return; }
     case 'play': return doPlay();
     case 'skin-tab-mine': skinTab = 'mine'; renderScreen(); return;
     case 'skin-tab-internet': skinTab = 'internet'; renderScreen(); return;
