@@ -18,5 +18,23 @@ contextBridge.exposeInMainWorld('su35', {
   openGameDirectory: () => invoke('game:open-directory'),
   openFolder: folder => invoke('app:open-folder', folder),
   openExternal: url => invoke('app:open-external', url),
-  launchOfficial: () => invoke('game:launch-official')
+  launchOfficial: () => invoke('game:launch-official'),
+  launchBuild: id => invoke('game:launch-build', id),
+  listVersions: options => invoke('catalog:versions', options),
+  searchModrinth: options => invoke('modrinth:search', options),
+  installModrinth: options => invoke('modrinth:install', options),
+  deleteMod: options => invoke('mods:delete', options),
+  listStartup: () => invoke('system:startup-list'),
+  setOwnAutostart: enabled => invoke('system:startup-own', enabled),
+  startupAction: options => invoke('system:startup-action', options),
+  listProcesses: () => invoke('system:process-list'),
+  stopProcess: pid => invoke('system:process-stop', pid),
+  checkUpdates: () => invoke('updates:check'),
+  installUpdate: () => invoke('updates:install'),
+  quitApp: () => invoke('app:quit'),
+  onUpdateState: callback => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('updates:state', listener);
+    return () => ipcRenderer.removeListener('updates:state', listener);
+  }
 });
