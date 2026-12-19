@@ -11,8 +11,13 @@ let startupEntries = [];
 let processEntries = [];
 let versionsList = [];
 let updateState = { status: 'idle' };
+let languageOptions = [{ code: 'ru', name: 'Русский' }, { code: 'en', name: 'English' }];
+let languagePack = { strings: {} };
+let selectedSkin = { exists: false };
+const originalTextNodes = new WeakMap();
+const originalAttributes = new WeakMap();
 
-const screenNames = { home: 'Главная', builds: 'Сборки', mods: 'Моды', settings: 'Настройки', profile: 'Профиль', system: 'Система' };
+const screenNames = { home: 'Главная', builds: 'Сборки', mods: 'Моды', settings: 'Настройки', profile: 'Профиль', skins: 'Скины', system: 'Система' };
 const categories = ['Общие', 'Minecraft', 'Производительность', 'Интерфейс', 'Аккаунт', 'Сборки', 'Обновления', 'Дополнительно'];
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -50,6 +55,41 @@ function playUiSound() {
 
 function activeBuild() {
   return appState.builds.find(build => build.id === appState.selectedBuildId) || appState.builds[0];
+}
+
+function applyLanguage(scope = document.body) {
+  const strings = languagePack?.strings || {};
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue);
+    const original = originalTextNodes.get(node);
+    const trimmed = original.trim();
+    if (!trimmed) continue;
+    const translated = strings[trimmed];
+    node.nodeValue = translated ? original.replace(trimmed, translated) : original;
+  }
+  scope.querySelectorAll?.('[title], [placeholder], [aria-label]').forEach(element => {
+    let saved = originalAttributes.get(element);
+    if (!saved) { saved = {}; originalAttributes.set(element, saved); }
+    for (const attr of ['title', 'placeholder', 'aria-label']) {
+      if (!element.hasAttribute(attr)) continue;
+      if (!(attr in saved)) saved[attr] = element.getAttribute(attr);
+      const original = saved[attr];
+      element.setAttribute(attr, strings[original] || original);
+    }
+  });
+}
+
+async function loadLanguagePack(code) {
+  if (code === 'ru') { languagePack = { strings: {} }; return; }
+  try {
+    const pack = await callApi('getLanguagePack', code);
+    languagePack = pack && typeof pack.strings === 'object' ? pack : { strings: {} };
+  } catch {
+    languagePack = { strings: {} };
+    toast('Пакет выбранного языка пока недоступен. Используется русский.', 'error');
+  }
 }
 
 function updateShell() {
@@ -165,6 +205,8 @@ function renderSettingsContent() {
   const s = appState.settings;
   let body = '';
   if (settingsCategory === 'Общие') {
+    const languageOptionsHtml = languageOptions.map(item => `<option value="${escapeHtml(item.code)}" ${s.language === item.code ? 'selected' : ''}>${escapeHtml(item.name)}</option>`).join('');
+    body += settingRow('Язык интерфейса', 'Языковые пакеты обновляются из репозитория SU35; новые пакеты появляются автоматически.', `<select class="select-control" data-action="language-select">${languageOptionsHtml}</select>`);
     body += settingRow('Запуск анимаций', 'Плавные переходы экранов, наведение и пружинящий отклик.', switchHtml('animations', s.animations, 'Анимации'));
     body += settingRow('Звуки интерфейса', 'Тихий системный сигнал при нажатии на элементы.', switchHtml('sounds', s.sounds, 'Звуки интерфейса'));
     body += settingRow('Компактный режим', 'Уменьшает внутренние отступы интерфейса.', switchHtml('compactMode', s.compactMode, 'Компактный режим'));
@@ -225,6 +267,24 @@ function renderProfile() {
     <div class="warning-box">Локальный аккаунт не является лицензией Minecraft и не даст доступ к серверам, где обязательна проверка лицензии. Для Microsoft / Ely.by пока не показывается ложный статус входа.</div>`;
 }
 
+function renderSkins() {
+  let preview;
+  if (selectedSkin && selectedSkin.exists) {
+    preview = '<div class="skin-preview-wrap"><img class="skin-preview-image" src="' + selectedSkin.dataUrl + '" alt="Предпросмотр выбранного скина"><div class="skin-dimensions">' + selectedSkin.width + ' × ' + selectedSkin.height + ' · PNG</div></div>';
+  } else {
+    preview = '<div class="skin-empty-preview"><div class="skin-empty-avatar">35</div><b>Скин ещё не выбран</b><small>Добавь PNG-файл, чтобы сохранить его в профиле SU35.</small></div>';
+  }
+  return pageHead('ПЕРСОНАЛИЗАЦИЯ', 'Скины игрока', 'Выбирай и просматривай свой скин. Для публичного TLauncher-скина используй официальный профиль TLauncher.')
+    + '<div class="skins-layout">'
+    + '<section class="panel skin-current-panel"><div class="skin-panel-heading"><div><div class="eyebrow">ТВОЙ СКИН</div><h2>Локальный предпросмотр</h2><p>Файл хранится в папке данных SU35 и не отправляется на сторонние серверы.</p></div><span class="build-tag">PNG</span></div>'
+    + preview
+    + '<div class="skin-actions"><button class="primary-btn interactive" data-action="skin-upload">＋ Загрузить свой скин</button>' + (selectedSkin?.exists ? '<button class="danger-btn interactive" data-action="skin-clear">Убрать</button>' : '') + '</div>'
+    + '<div class="warning-box">Локальный предпросмотр сам по себе не меняет скин на серверах Minecraft. Чтобы его увидели другие игроки через систему TLauncher, загрузи файл в свой аккаунт TLauncher и запускай версию с поддержкой TL-скинов.</div></section>'
+    + '<section class="panel skin-provider-panel"><div class="eyebrow">TLAUNCHER SKIN SYSTEM</div><h2>Каталог и аккаунт TLauncher</h2><p>SU35 не запрашивает и не сохраняет пароль TLauncher. Вход и публикация скина выполняются на официальном сайте.</p>'
+    + '<div class="skin-provider-actions"><button class="primary-btn interactive" data-action="skin-tlauncher-profile">Открыть TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-guide">Как установить скин</button></div>'
+    + '<div class="skin-provider-note"><b>Как это работает</b><ol><li>Загрузи PNG в профиль TLauncher или выбери скин в их каталоге.</li><li>Войди в TLauncher тем же аккаунтом.</li><li>Запусти Minecraft-версию, отмеченную поддержкой TL Skin.</li></ol></div></section></div>';
+}
+
 function renderSystem() {
   const startup = startupEntries.length ? startupEntries.map(item => {
     const controls = item.editable
@@ -261,8 +321,9 @@ function renderSystem() {
 function renderScreen() {
   if (!appState) return;
   updateShell();
-  const views = { home: renderHome, builds: renderBuilds, mods: renderMods, settings: renderSettings, profile: renderProfile, system: renderSystem };
+  const views = { home: renderHome, builds: renderBuilds, mods: renderMods, settings: renderSettings, profile: renderProfile, skins: renderSkins, system: renderSystem };
   root.innerHTML = (views[activeScreen] || renderHome)();
+  applyLanguage(document.body);
   root.querySelectorAll('.interactive').forEach(el => { if (!el.hasAttribute('tabindex') && el.tagName !== 'BUTTON') el.tabIndex = 0; });
 }
 
@@ -310,6 +371,10 @@ async function handleAction(action, target) {
   const id = target.dataset.id;
   switch (action) {
     case 'play': return doPlay();
+    case 'skin-upload': selectedSkin = await callApi('chooseSkin'); renderScreen(); if (selectedSkin?.exists) toast('Скин сохранён для предпросмотра SU35.'); return;
+    case 'skin-clear': selectedSkin = await callApi('clearSkin'); renderScreen(); toast('Локальный скин убран.'); return;
+    case 'skin-tlauncher-profile': await callApi('openExternal', 'https://tlauncher.org/'); return;
+    case 'skin-tlauncher-guide': await callApi('openExternal', 'https://tlauncher.org/en/install-skins.html'); return;
     case 'open-build-workspace': {
       if (id && id !== appState.selectedBuildId) await callApi('selectBuild', id);
       await refreshState();
@@ -473,6 +538,13 @@ document.addEventListener('click', async event => {
 });
 root.addEventListener('change', async event => {
   try {
+    if (event.target.matches('[data-action="language-select"]')) {
+      const code = event.target.value;
+      await callApi('updateSettings', { language: code });
+      await loadLanguagePack(code);
+      await refreshState();
+      toast('Язык интерфейса сохранён.');
+    }
     if (event.target.matches('[data-action="memory-select"]')) {
       await callApi('updateSettings', { memoryMb: Number(event.target.value) }); await refreshState(); toast('Параметр сохранён.');
     }
@@ -494,6 +566,13 @@ document.addEventListener('keydown', async event => {
 (async function init() {
   try {
     await refreshState();
+    try {
+      languageOptions = await callApi('listLanguages');
+      if (!languageOptions.some(item => item.code === appState.settings.language)) languageOptions.unshift({ code: appState.settings.language || 'ru', name: appState.settings.language || 'Custom' });
+    } catch { /* use built-in language list when offline */ }
+    await loadLanguagePack(appState.settings.language || 'ru');
+    selectedSkin = await callApi('getSkin').catch(() => ({ exists: false }));
+    renderScreen();
     try { versionsList = await callApi('listVersions', { includeSnapshots: true }); } catch (error) { toast('Не удалось загрузить версии Minecraft: ' + error.message, 'error'); }
     if (window.su35.onUpdateState) window.su35.onUpdateState(payload => {
       updateState = payload || { status: 'idle' };
