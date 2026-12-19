@@ -1,6 +1,6 @@
 {
   "name": "su35-client",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "SU-35 Client — dark desktop companion for Minecraft profiles and mods",
   "main": "src/main.js",
   "author": "smerk3r",
@@ -18,10 +18,19 @@
   "build": {
     "appId": "ru.su35.client",
     "productName": "SU35 CLIENT",
-    "directories": { "output": "dist", "buildResources": "assets" },
-    "files": ["src/**/*", "assets/**/*", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
     "win": {
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "icon": "assets/su35.ico",
       "artifactName": "SU35-CLIENT-Setup-${version}.${ext}"
     },
@@ -32,7 +41,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "SU35 CLIENT",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "include": "installer.nsh",
+      "runAfterFinish": true
     }
   }
 }
