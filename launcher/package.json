@@ -1,6 +1,6 @@
 {
   "name": "su35-client",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "SU35 CLIENT — Minecraft launcher, Modrinth manager and Windows system tools",
   "main": "src/main.js",
   "author": "smerk3r",
