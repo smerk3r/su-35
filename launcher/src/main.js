@@ -59,7 +59,7 @@ function ensureLayout(state) {
       'logs                — журналы работы',
       '',
       'Папка программы устанавливается отдельно. Не удаляйте эту папку, если хотите сохранить моды и сборки.'
-    ].join('\\r\\n'), 'utf8');
+    ].join('\r\n'), 'utf8');
   }
 
   for (const build of state.builds) {
