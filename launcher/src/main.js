@@ -351,7 +351,7 @@ handle('game:launch-official', async () => {
   return { opened: false, message: 'Официальный лаунчер не найден. Открыта страница загрузки Minecraft Launcher.' };
 });
 
-// ── SU35 CLIENT 0.2.0 services ─────────────────────────────────────────────
+// ── SU35 CLIENT 0.2.1 services ─────────────────────────────────────────────
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const crypto = require('node:crypto');
@@ -381,7 +381,7 @@ function sendUpdateState(payload) {
 
 async function fetchJson(url) {
   const response = await fetch(url, {
-    headers: { 'User-Agent': 'SU35-CLIENT/0.2.0 (https://github.com/smerk3r/su-35)' },
+    headers: { 'User-Agent': 'SU35-CLIENT/0.2.1 (https://github.com/smerk3r/su-35)' },
     signal: AbortSignal.timeout(30000)
   });
   if (!response.ok) throw new Error('Сервис ответил HTTP ' + response.status + ': ' + new URL(url).hostname);
@@ -458,7 +458,7 @@ handle('modrinth:install', async ({ projectId, buildId } = {}) => {
   fs.mkdirSync(dir, { recursive: true });
   const destination = path.join(dir, filename);
   if (fs.existsSync(destination)) throw new Error('Этот мод уже установлен.');
-  const response = await fetch(fileUrl, { signal: AbortSignal.timeout(120000), headers: { 'User-Agent': 'SU35-CLIENT/0.2.0' } });
+  const response = await fetch(fileUrl, { signal: AbortSignal.timeout(120000), headers: { 'User-Agent': 'SU35-CLIENT/0.2.1' } });
   if (!response.ok) throw new Error('Не удалось скачать мод: HTTP ' + response.status);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (!bytes.length || bytes.length > 200 * 1024 * 1024) throw new Error('Размер файла мода недопустим.');
