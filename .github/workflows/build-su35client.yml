@@ -2,11 +2,12 @@ name: Build SU35CLIENT Fabric Mod
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,3 +32,10 @@ jobs:
           name: SU35CLIENT-1.21.11-Fabric
           path: build/libs/SU35CLIENT-1.0.0.jar
           if-no-files-found: error
+
+      - name: Publish SU35CLIENT GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/libs/SU35CLIENT-1.0.0.jar
+          generate_release_notes: true
