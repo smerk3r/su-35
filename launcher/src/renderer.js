@@ -613,7 +613,6 @@ document.addEventListener('keydown', async event => {
       if (activeScreen === 'settings') renderScreen();
       if (payload?.status === 'available') { toast('Новый релиз SU35 CLIENT ' + payload.version + ' доступен. Открой Настройки → Обновления.'); if (activeScreen === 'settings') renderScreen(); }
       if (payload?.status === 'downloaded') toast('Обновление готово к установке.');
-      if (payload?.status === 'available') toast('Доступно обновление SU35 CLIENT ' + payload.version);
     });
   } catch (error) {
     root.innerHTML = `<div class="empty-state"><h3>Не удалось загрузить SU35 CLIENT</h3><p>${escapeHtml(error.message)}</p></div>`;
