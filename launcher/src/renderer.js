@@ -6,8 +6,13 @@ let appState = null;
 let activeScreen = 'home';
 let settingsCategory = 'Общие';
 let playBusy = false;
+let modrinthResults = [];
+let startupEntries = [];
+let processEntries = [];
+let versionsList = [];
+let updateState = { status: 'idle' };
 
-const screenNames = { home: 'Главная', builds: 'Сборки', mods: 'Моды', settings: 'Настройки', profile: 'Профиль' };
+const screenNames = { home: 'Главная', builds: 'Сборки', mods: 'Моды', settings: 'Настройки', profile: 'Профиль', system: 'Система' };
 const categories = ['Общие', 'Minecraft', 'Производительность', 'Интерфейс', 'Аккаунт', 'Сборки', 'Обновления', 'Дополнительно'];
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -100,25 +105,43 @@ function renderBuilds() {
   const cards = appState.builds.map(build => {
     const selected = build.id === appState.selectedBuildId;
     return `<article class="panel build-card interactive ${selected ? 'selected' : ''}" data-action="select-build" data-id="${escapeHtml(build.id)}">
-      <div class="build-card-top"><div class="build-symbol">▤</div>${selected ? '<span class="selected-pill">ВЫБРАНА</span>' : '<span class="muted" style="font-size:9px">ЛОКАЛЬНАЯ СБОРКА</span>'}</div>
+      <div class="build-card-top"><div class="build-symbol">35</div>${selected ? '<span class="selected-pill">ВЫБРАНА</span>' : '<span class="muted" style="font-size:9px">СБОРКА</span>'}</div>
       <div class="build-name">${escapeHtml(build.name)}</div><div class="build-meta">Minecraft ${escapeHtml(build.version)} · ${escapeHtml(build.loader)}</div>
-      <div class="build-stats"><span>▧ Папка: ${escapeHtml(build.id)}</span><span>⌁ Отдельные моды</span></div>
-      <div class="build-actions"><button class="primary-btn interactive" data-action="run-build" data-id="${escapeHtml(build.id)}">Запустить</button><button class="outline-btn interactive" data-action="rename-build" data-id="${escapeHtml(build.id)}">Переименовать</button><button class="outline-btn interactive" data-action="copy-build" data-id="${escapeHtml(build.id)}">Копировать</button><button class="outline-btn interactive" data-action="build-settings" data-id="${escapeHtml(build.id)}">Настроить</button>${appState.builds.length > 1 ? `<button class="danger-btn interactive" data-action="delete-build" data-id="${escapeHtml(build.id)}">Удалить</button>` : ''}</div>
+      <div class="build-stats"><span>Папка: ${escapeHtml(build.id)}</span><span>Отдельные моды и настройки</span></div>
+      <div class="build-actions">
+        <button class="primary-btn interactive" data-action="open-build-workspace" data-id="${escapeHtml(build.id)}">Открыть сборку</button>
+        <button class="outline-btn interactive" data-action="rename-build" data-id="${escapeHtml(build.id)}">Переименовать</button>
+        <button class="outline-btn interactive" data-action="copy-build" data-id="${escapeHtml(build.id)}">Копировать</button>
+        <button class="outline-btn interactive" data-action="build-settings" data-id="${escapeHtml(build.id)}">Настройки</button>
+        ${appState.builds.length > 1 ? `<button class="danger-btn interactive" data-action="delete-build" data-id="${escapeHtml(build.id)}">Удалить</button>` : ''}
+      </div>
     </article>`;
   }).join('');
-  return `${pageHead('БИБЛИОТЕКА ПРОФИЛЕЙ', 'Твои сборки', 'Создавай отдельные игровые профили, копируй настройки и управляй модами независимо.', '<button class="primary-btn interactive" data-action="create-build">＋ Создать сборку</button>')}<div class="grid-two">${cards}</div>`;
+  return `${pageHead('БИБЛИОТЕКА ПРОФИЛЕЙ', 'Твои сборки', 'Открой сборку, чтобы управлять её модами и параметрами независимо.', '<button class="primary-btn interactive" data-action="create-build">＋ Создать сборку</button>')}<div class="grid-two">${cards}</div>`;
 }
 
 function renderMods() {
   const mods = appState.mods || [];
   const enabled = mods.filter(mod => mod.enabled).length;
   const list = mods.length ? mods.map((mod, index) => `<div class="panel mod-row">
-    <div class="mod-icon">◇</div><div class="mod-info"><b>${escapeHtml(mod.fileName)}</b><small>${(mod.size / 1024).toFixed(0)} KB · ${mod.enabled ? 'Активен' : 'Отключён'}</small></div>
-    <span class="compat" title="${escapeHtml(mod.reason)}">${escapeHtml(mod.compatibility)}</span>
+    <div class="mod-icon mod-file-mark">JAR</div><div class="mod-info"><b>${escapeHtml(mod.fileName)}</b><small>${(mod.size / 1024).toFixed(0)} KB · ${mod.enabled ? 'Активен' : 'Отключён'}</small></div>
+    <span class="compat">${escapeHtml(mod.compatibility)}</span>
     <button class="outline-btn interactive" data-action="mod-info" data-index="${index}">Инфо</button>
+    <button class="outline-btn interactive" data-action="delete-mod" data-name="${escapeHtml(mod.storedName)}">Удалить</button>
     <button class="switch interactive ${mod.enabled ? 'on' : ''}" role="switch" aria-checked="${mod.enabled}" aria-label="${mod.enabled ? 'Отключить' : 'Включить'} мод" data-action="toggle-mod" data-name="${escapeHtml(mod.storedName)}"></button>
-  </div>`).join('') : `<div class="panel empty-state"><h3>Здесь пока пусто</h3><p>Добавь .jar-файлы в папку модов выбранной сборки.</p><button class="outline-btn interactive" data-action="open-mods-folder">Открыть папку модов</button></div>`;
-  return `${pageHead('УПРАВЛЕНИЕ КОНТЕНТОМ', 'Моды', 'Включай и отключай установленные .jar-файлы. Совместимость не подтверждается без проверки метаданных.', '<button class="outline-btn interactive" data-action="open-mods-folder">Открыть папку модов ↗</button>')}<div class="panel" style="padding:14px 17px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:12px">${mods.length} модов</b><div class="muted" style="font-size:10px;margin-top:5px">${enabled} активно · ${mods.length - enabled} отключено</div></div><span class="build-tag">${escapeHtml(activeBuild().name)}</span></div><div class="mod-list">${list}</div>`;
+  </div>`).join('') : `<div class="panel empty-state"><h3>В этой сборке пока нет модов</h3><p>Найди мод в каталоге Modrinth ниже или открой папку сборки.</p><button class="outline-btn interactive" data-action="open-mods-folder">Открыть папку модов</button></div>`;
+  const hits = modrinthResults.length ? modrinthResults.map(project => `<article class="panel discover-card">
+    <img class="discover-icon" src="${escapeHtml(project.icon || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+    <div class="discover-copy"><b>${escapeHtml(project.title)}</b><p>${escapeHtml(project.description || 'Modrinth project')}</p><small>${Number(project.downloads).toLocaleString('ru-RU')} загрузок · ${escapeHtml(project.author)}</small></div>
+    <button class="primary-btn interactive" data-action="install-modrinth" data-project-id="${escapeHtml(project.id)}">Установить</button>
+  </article>`).join('') : `<div class="panel empty-state discover-empty"><h3>Найди мод для своей сборки</h3><p>Поиск показывает только проекты, у которых есть версия для Minecraft ${escapeHtml(activeBuild().version)} и ${escapeHtml(activeBuild().loader)}.</p></div>`;
+  return `${pageHead('УПРАВЛЕНИЕ СБОРКОЙ', 'Моды', 'Устанавливай моды из Modrinth, включай, отключай и удаляй их.')}
+    <div class="panel mod-summary"><div><b>${mods.length} модов</b><small>${enabled} активно · ${mods.length - enabled} отключено</small></div><span class="build-tag">${escapeHtml(activeBuild().name)} · ${escapeHtml(activeBuild().version)}</span><button class="outline-btn interactive" data-action="open-mods-folder">Папка модов</button></div>
+    <div class="mod-list">${list}</div>
+    <section class="discover-section"><div class="discover-head"><div><div class="eyebrow">MODRINTH</div><h2>Каталог модов</h2><p>Результаты фильтруются по версии игры и загрузчику выбранной сборки.</p></div><div class="modrinth-mark">MODRINTH</div></div>
+      <div class="discover-search"><input class="text-input" id="modrinth-query" placeholder="Например, Sodium, AppleSkin, Xaero..." value=""><button class="primary-btn interactive" data-action="search-modrinth">Найти моды</button></div>
+      <div id="modrinth-results" class="discover-list">${hits}</div>
+    </section>`;
 }
 
 function settingRow(title, description, control) {
@@ -173,15 +196,35 @@ function renderSettings() {
 
 function renderProfile() {
   const nickname = appState.profile.nickname;
-  return `${pageHead('ЛИЧНОЕ ПРОСТРАНСТВО', 'Профиль игрока', 'Локальный профиль SU35. Microsoft-аккаунт не подключён и не запрашивается приложением.')}<section class="panel profile-panel"><div class="avatar-large">${escapeHtml(nickname.slice(0,1).toUpperCase())}</div><div><div class="profile-heading">${escapeHtml(nickname)}</div><div class="profile-type">Локальный профиль · ${escapeHtml(activeBuild().name)}</div><div class="profile-field"><label class="field-label" for="nickname-input">ИГРОВОЙ НИКНЕЙМ</label><input id="nickname-input" class="text-input" maxlength="16" value="${escapeHtml(nickname)}" placeholder="Введите никнейм"><button class="primary-btn interactive" style="margin-top:10px" data-action="save-profile">Сохранить профиль</button></div></div></section>
-  <div class="panel folder-box" style="margin-top:15px"><div class="mod-icon">▣</div><div style="flex:1"><b style="font-size:11px">Тип аккаунта</b><div class="muted" style="font-size:10px;margin-top:5px">${escapeHtml(appState.profile.accountType)}</div></div><span class="build-tag">LOCAL</span></div>
-  <div class="warning-box">Для входа в сетевую игру используй официальный Minecraft Launcher. SU35 не просит пароль Microsoft и не хранит данные авторизации.</div>`;
+  const isLocal = String(appState.profile.accountType || '').toLowerCase().includes('лок');
+  return `${pageHead('ЛИЧНОЕ ПРОСТРАНСТВО', 'Профиль игрока', 'Выбери тип профиля. Локальный профиль запускает одиночную игру и сервера, разрешающие offline-аккаунты.')}
+    <section class="panel profile-panel"><div class="avatar-large">${escapeHtml(nickname.slice(0,1).toUpperCase())}</div><div><div class="profile-heading">${escapeHtml(nickname)}</div><div class="profile-type">${escapeHtml(appState.profile.accountType)} · ${escapeHtml(activeBuild().name)}</div>
+      <div class="profile-field"><label class="field-label" for="nickname-input">ИГРОВОЙ НИКНЕЙМ</label><input id="nickname-input" class="text-input" maxlength="16" value="${escapeHtml(nickname)}" placeholder="Player"><button class="primary-btn interactive" style="margin-top:10px" data-action="save-profile">Сохранить профиль</button></div>
+    </div></section>
+    <div class="account-grid">
+      <article class="panel account-option ${isLocal ? 'chosen' : ''}"><div class="account-option-top"><b>Локальный профиль</b><span class="selected-pill">${isLocal ? 'ВЫБРАН' : 'ДОСТУПЕН'}</span></div><p>Без передачи пароля. Подходит для одиночной игры и серверов с поддержкой offline-входа.</p><button class="primary-btn interactive" data-action="choose-local-profile">${isLocal ? 'Выбран' : 'Выбрать локальный'}</button></article>
+      <article class="panel account-option"><div class="account-option-top"><b>Microsoft</b><span class="build-tag">ТРЕБУЕТ НАСТРОЙКИ</span></div><p>Официальная авторизация Microsoft. Нужен зарегистрированный SU35 Client ID; лаунчер никогда не попросит пароль в своём окне.</p><button class="outline-btn interactive" data-action="account-setup" data-provider="Microsoft">Настроить вход</button></article>
+      <article class="panel account-option"><div class="account-option-top"><b>Ely.by</b><span class="build-tag">ТРЕБУЕТ СЕРВЕР</span></div><p>Вход через Ely.by OAuth. Для безопасного обмена кода нужен Client ID и серверная часть с секретом приложения.</p><button class="outline-btn interactive" data-action="account-setup" data-provider="Ely.by">Настроить вход</button></article>
+    </div>
+    <div class="warning-box">Локальный аккаунт не является лицензией Minecraft и не даст доступ к серверам, где обязательна проверка лицензии. Для Microsoft / Ely.by пока не показывается ложный статус входа.</div>`;
+}
+
+function renderSystem() {
+  const startup = startupEntries.length ? startupEntries.map(item => `<div class="panel system-row"><div class="system-row-copy"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.scope || (item.enabled ? 'Автозапуск' : 'Отключено'))} · ${escapeHtml(item.command || '')}</small></div><span class="build-tag">${item.enabled ? 'ВКЛЮЧЕНО' : 'ОТКЛЮЧЕНО'}</span><div class="system-row-actions">${item.enabled ? `<button class="outline-btn interactive" data-action="startup-disable" data-id="${escapeHtml(item.id)}">Отключить</button>` : `<button class="outline-btn interactive" data-action="startup-enable" data-id="${escapeHtml(item.id)}">Включить</button>`}<button class="danger-btn interactive" data-action="startup-remove" data-id="${escapeHtml(item.id)}">Удалить</button></div></div>`).join('') : '<div class="panel empty-state"><h3>Записей пока нет</h3><p>Нажми «Обновить список», чтобы прочитать автозапуск Windows.</p></div>';
+  const processes = processEntries.slice(0, 100).map(item => `<div class="panel system-row"><div class="process-mark">${escapeHtml(item.name.slice(0,2).toUpperCase())}</div><div class="system-row-copy"><b>${escapeHtml(item.name)}</b><small>PID ${item.pid} · ${(item.memory / 1024 / 1024).toFixed(0)} MB · ${escapeHtml(item.path)}</small></div>${item.isGame ? '<span class="selected-pill">MINECRAFT</span>' : ''}<button class="danger-btn interactive" data-action="stop-process" data-pid="${item.pid}" data-name="${escapeHtml(item.name)}">Завершить</button></div>`).join('') || '<div class="panel empty-state"><h3>Список процессов пуст</h3><p>Нажми «Обновить процессы».</p></div>';
+  return `${pageHead('ИНСТРУМЕНТЫ WINDOWS', 'Система', 'Управляй автозапуском и завершай приложения. Закрытие процесса может привести к потере несохранённых данных.')}
+    <div class="panel system-feature"><div><h2>Автозапуск SU35</h2><p>Разрешить SU35 CLIENT запускаться вместе с Windows.</p></div>${switchHtml('startWithWindows', Boolean(appState.settings.startWithWindows), 'Автозапуск SU35')}</div>
+    <div class="system-section-head"><div><h2>Программы в автозапуске</h2><p>Отключение можно отменить кнопкой «Включить». «Удалить» удаляет запись из реестра.</p></div><button class="outline-btn interactive" data-action="refresh-startup">Обновить список</button></div>
+    <div class="system-list">${startup}</div>
+    <div class="system-section-head"><div><h2>Запущенные приложения</h2><p>Показываются приложения с доступным путём к файлу. Системные процессы Windows скрыты.</p></div><button class="outline-btn interactive" data-action="refresh-processes">Обновить процессы</button></div>
+    <div class="system-list">${processes}</div>
+    <div class="panel system-exit"><div><b>Закрыть SU35 CLIENT</b><small>Сначала дождись завершения загрузок и сохранения настроек.</small></div><button class="danger-btn interactive" data-action="quit-app">Закрыть приложение</button></div>`;
 }
 
 function renderScreen() {
   if (!appState) return;
   updateShell();
-  const views = { home: renderHome, builds: renderBuilds, mods: renderMods, settings: renderSettings, profile: renderProfile };
+  const views = { home: renderHome, builds: renderBuilds, mods: renderMods, settings: renderSettings, profile: renderProfile, system: renderSystem };
   root.innerHTML = (views[activeScreen] || renderHome)();
   root.querySelectorAll('.interactive').forEach(el => { if (!el.hasAttribute('tabindex') && el.tagName !== 'BUTTON') el.tabIndex = 0; });
 }
@@ -210,19 +253,16 @@ async function doPlay() {
   const status = $('#play-status');
   const button = root.querySelector('[data-action="play"]');
   if (button) button.disabled = true;
-  const stages = ['Проверка локальных данных...', 'Проверка папки модов...', 'Проверка доступности официального лаунчера...'];
   try {
-    for (const stage of stages) { if (status) status.textContent = stage; if (label) label.textContent = 'ПОДГОТОВКА'; await wait(420); }
-    const result = await callApi('launchOfficial');
+    if (status) status.textContent = 'Проверка Java и подготовка файлов игры...';
+    if (label) label.textContent = 'ЗАПУСК';
+    const result = await callApi('launchBuild', activeBuild().id);
     if (status) status.textContent = result.message;
-    if (label) label.textContent = result.opened ? 'LAUNCHER OPEN' : 'DOWNLOAD';
-    toast(result.message, result.opened ? 'ok' : 'error');
+    toast(result.message);
   } catch (error) {
     if (status) status.textContent = error.message;
-    if (label) label.textContent = 'PLAY';
     toast(error.message, 'error');
   } finally {
-    await wait(900);
     if (label) label.textContent = 'PLAY';
     if (button) button.disabled = false;
     playBusy = false;
@@ -233,6 +273,12 @@ async function handleAction(action, target) {
   const id = target.dataset.id;
   switch (action) {
     case 'play': return doPlay();
+    case 'open-build-workspace': {
+      if (id && id !== appState.selectedBuildId) await callApi('selectBuild', id);
+      await refreshState();
+      activeScreen = 'mods'; renderScreen();
+      toast('Открыта сборка ' + activeBuild().name + '.'); return;
+    }
     case 'run-build': {
       if (id && id !== appState.selectedBuildId) { await callApi('selectBuild', id); await refreshState(); }
       if (activeScreen !== 'home') { activeScreen = 'home'; renderScreen(); }
@@ -268,6 +314,56 @@ async function handleAction(action, target) {
       appState.mods = await callApi('toggleMod', { id: appState.selectedBuildId, storedName: target.dataset.name });
       renderScreen(); return toast('Состояние мода изменено.');
     }
+    case 'delete-mod': {
+      const yes = await modal({ title: 'Удалить мод?', message: 'Файл будет удалён из папки выбранной сборки.', danger: true, confirmText: 'Удалить' });
+      if (!yes) return;
+      appState.mods = await callApi('deleteMod', { id: appState.selectedBuildId, storedName: target.dataset.name });
+      renderScreen(); toast('Мод удалён.'); return;
+    }
+    case 'search-modrinth': {
+      const query = $('#modrinth-query')?.value || '';
+      const results = await callApi('searchModrinth', { query, version: activeBuild().version, loader: activeBuild().loader });
+      modrinthResults = results.hits || []; renderScreen();
+      toast(results.totalHits ? 'Найдено проектов: ' + results.totalHits : 'Ничего не найдено.'); return;
+    }
+    case 'install-modrinth': {
+      target.disabled = true; target.textContent = 'Загрузка...';
+      const result = await callApi('installModrinth', { projectId: target.dataset.projectId, buildId: appState.selectedBuildId });
+      await refreshState(); toast('Установлен ' + result.filename); return;
+    }
+    case 'choose-local-profile': {
+      await callApi('updateProfile', { nickname: $('#nickname-input')?.value || appState.profile.nickname });
+      await refreshState(); toast('Выбран локальный профиль.'); return;
+    }
+    case 'account-setup': {
+      const provider = target.dataset.provider;
+      const message = provider === 'Microsoft'
+        ? 'Для Microsoft OAuth требуется зарегистрировать SU35 CLIENT в Microsoft Entra, включить public client flow и задать Client ID. После этого можно подключить безопасный PKCE-вход. Пароль Microsoft нельзя вводить в SU35.'
+        : 'Для Ely.by нужно зарегистрировать приложение, задать Redirect URI и настроить серверный обмен OAuth-кода на токен. Client Secret нельзя хранить в настольном EXE.';
+      await modal({ title: provider + ' — настройка', message, confirmText: 'Понятно' }); return;
+    }
+    case 'refresh-startup': startupEntries = (await callApi('listStartup')).items || []; renderScreen(); toast('Список автозапуска обновлён.'); return;
+    case 'refresh-processes': processEntries = await callApi('listProcesses'); renderScreen(); toast('Список процессов обновлён.'); return;
+    case 'startup-disable': case 'startup-enable': case 'startup-remove': {
+      const actionName = action === 'startup-disable' ? 'disable' : action === 'startup-enable' ? 'enable' : 'remove';
+      if (actionName === 'remove') {
+        const yes = await modal({ title: 'Удалить запись автозапуска?', message: 'Запись будет удалена из автозапуска Windows. Восстановить её через SU35 уже нельзя.', danger: true, confirmText: 'Удалить' });
+        if (!yes) return;
+      }
+      startupEntries = (await callApi('startupAction', { id: target.dataset.id, action: actionName })).items || [];
+      renderScreen(); toast(actionName === 'remove' ? 'Запись удалена.' : actionName === 'enable' ? 'Автозапуск включён.' : 'Автозапуск отключён.'); return;
+    }
+    case 'stop-process': {
+      const yes = await modal({ title: 'Завершить приложение?', message: 'Закрыть ' + (target.dataset.name || 'процесс') + '? Несохранённые данные могут потеряться.', danger: true, confirmText: 'Завершить' });
+      if (!yes) return;
+      await callApi('stopProcess', Number(target.dataset.pid));
+      processEntries = await callApi('listProcesses'); renderScreen(); toast('Процесс завершён.'); return;
+    }
+    case 'quit-app': {
+      const yes = await modal({ title: 'Закрыть SU35 CLIENT?', message: 'Окно лаунчера будет закрыто.', danger: true, confirmText: 'Закрыть' });
+      if (yes) await callApi('quitApp'); return;
+    }
+    case 'install-update': await callApi('installUpdate'); return;
     case 'mod-info': {
       const mod = appState.mods[Number(target.dataset.index)];
       if (!mod) return;
@@ -301,9 +397,19 @@ async function handleAction(action, target) {
     case 'toggle-setting': {
       const key = target.dataset.key;
       const next = !Boolean(appState.settings[key]);
-      await callApi('updateSettings', { [key]: next }); await refreshState(); playUiSound(); return;
+      if (key === 'startWithWindows') {
+        const result = await callApi('setOwnAutostart', next);
+        appState.settings.startWithWindows = next; startupEntries = result.items || []; renderScreen();
+      } else {
+        await callApi('updateSettings', { [key]: next }); await refreshState();
+      }
+      playUiSound(); return;
     }
-    case 'check-updates': return toast('Автообновление пока не подключено. Проверь репозиторий SU35 CLIENT.');
+    case 'check-updates': {
+      const result = await callApi('checkUpdates');
+      if (result.status === 'development') return toast(result.message, 'error');
+      toast('Проверка обновлений запущена.'); return;
+    }
     case 'reset-settings': {
       const yes = await modal({ title: 'Сбросить настройки?', message: 'Будут возвращены параметры интерфейса по умолчанию. Сборки и моды не удаляются.', danger: true, confirmText: 'Сбросить' });
       if (!yes) return;
@@ -336,7 +442,23 @@ root.addEventListener('change', async event => {
   } catch (error) { toast(error.message, 'error'); }
 });
 
+document.addEventListener('keydown', async event => {
+  if (event.key === 'Enter' && event.target?.id === 'modrinth-query') {
+    const button = root.querySelector('[data-action="search-modrinth"]');
+    if (button) button.click();
+  }
+});
 (async function init() {
-  try { await refreshState(); }
-  catch (error) { root.innerHTML = `<div class="empty-state"><h3>Не удалось загрузить SU35 CLIENT</h3><p>${escapeHtml(error.message)}</p></div>`; }
+  try {
+    await refreshState();
+    try { versionsList = await callApi('listVersions', { includeSnapshots: false }); } catch (error) { toast('Не удалось загрузить версии Minecraft: ' + error.message, 'error'); }
+    if (window.su35.onUpdateState) window.su35.onUpdateState(payload => {
+      updateState = payload || { status: 'idle' };
+      if (activeScreen === 'settings') renderScreen();
+      if (payload?.status === 'downloaded') toast('Обновление готово к установке.');
+      if (payload?.status === 'available') toast('Доступно обновление SU35 CLIENT ' + payload.version);
+    });
+  } catch (error) {
+    root.innerHTML = `<div class="empty-state"><h3>Не удалось загрузить SU35 CLIENT</h3><p>${escapeHtml(error.message)}</p></div>`;
+  }
 })();
