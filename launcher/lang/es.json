@@ -51,6 +51,13 @@
     "Храни свои скины в SU35, выбирай любимый и открывай каталоги сообщества.": "Guarda tus skins en SU35, elige tu favorito y explora catálogos de la comunidad.",
     "Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. SU35 пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.": "Un skin TL requiere iniciar sesión en TLauncher y usar una versión marcada con TL. SU35 usa actualmente inicio de sesión local.",
     "Встроенный плеер воспроизводит добавленные тобой аудиофайлы. Музыка из онлайн-сервисов открывается на их официальных страницах.": "El reproductor integrado reproduce los archivos de audio que añadas. La música online se abre en las páginas oficiales de los servicios.",
-    "Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.": "Un fondo tranquilo para jugar, tu biblioteca de audio y búsqueda rápida de música online."
+    "Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.": "Un fondo tranquilo para jugar, tu biblioteca de audio y búsqueda rápida de música online.",
+    "Мои скины": "Mis skins",
+    "Каталоги сообщества": "Catálogos de la comunidad",
+    "Найти новый скин": "Buscar un nuevo skin",
+    "Выбрать": "Elegir",
+    "Запустить TLauncher": "Iniciar TLauncher",
+    "Твоя личная коллекция скинов, сохранённая на компьютере.": "Tu colección personal de skins, guardada en este ordenador.",
+    "PNG-файлы хранятся локально и доступны после перезапуска SU35.": "Los archivos PNG se guardan localmente y estarán disponibles al reiniciar SU35."
   }
 }
