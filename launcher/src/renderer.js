@@ -176,7 +176,7 @@ function renderSettingsContent() {
     body += settingRow('Моды текущей сборки', 'Сюда помещай файлы .jar для выбранного профиля.', `<button class="outline-btn interactive" data-action="open-current-mods-folder">Открыть папку модов</button>`);
     body += settingRow('Количество сборок', 'Создавай независимые профили для разных конфигураций.', `<span class="build-tag">${appState.builds.length}</span>`);
   } else if (settingsCategory === 'Обновления') {
-    body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v0.2.0</span>`);
+    body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v0.2.1</span>`);
     const updateLabel = updateState.status === 'available' ? 'Доступно v' + updateState.version : updateState.status === 'downloading' ? 'Загрузка ' + updateState.percent + '%' : updateState.status === 'downloaded' ? 'Готово к установке' : updateState.status === 'current' ? 'Установлена последняя' : updateState.status === 'checking' ? 'Проверка...' : 'Проверить обновления';
     body += settingRow('Автоматическое обновление', 'Проверяет GitHub Releases. Обновление скачивается без повторной установки вручную.', `<button class="outline-btn interactive" data-action="check-updates">${escapeHtml(updateLabel)}</button>`);
     if (updateState.status === 'downloaded') body += settingRow('Установить обновление', 'Перезапустит SU35 и установит скачанную версию.', `<button class="primary-btn interactive" data-action="install-update">Перезапустить и обновить</button>`);
