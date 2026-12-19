@@ -553,8 +553,8 @@ async function queryStartup() {
     for (const entry of STARTUP_KEYS) {
       try {
         const { stdout } = await execFileAsync('reg.exe', ['query', entry.key], { windowsHide: true, maxBuffer: 1024 * 1024 });
-        for (const line of stdout.split(/\\r?\\n/)) {
-          const match = line.match(/^\\s{4}(.+?)\\s+REG_(SZ|EXPAND_SZ)\\s+(.*)$/i);
+        for (const line of stdout.split(/\r?\n/)) {
+          const match = line.match(/^\s{4}(.+?)\s+REG_(SZ|EXPAND_SZ)\s+(.*)$/i);
           if (!match) continue;
           enabled.push({
             id: startupId(entry.key, match[1].trim()),
