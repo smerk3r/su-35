@@ -347,7 +347,7 @@ handle('app:open-folder', async (folder) => {
 handle('app:open-external', (url) => {
   const parsed = new URL(String(url));
   const minecraftUrl = ['https://www.minecraft.net/download', 'https://www.minecraft.net/'].includes(parsed.href);
-  const allowedHosts = ['tlauncher.org','www.tlauncher.org','music.youtube.com','youtube.com','www.youtube.com','open.spotify.com','minecraftskins.com','www.minecraftskins.com','planetminecraft.com','www.planetminecraft.com','namemc.com','www.namemc.com'];
+  const allowedHosts = ['tlauncher.org','www.tlauncher.org','music.youtube.com','youtube.com','www.youtube.com','open.spotify.com','minecraftskins.com','www.minecraftskins.com','planetminecraft.com','www.planetminecraft.com','namemc.com','www.namemc.com','google.com','www.google.com'];
   const trustedExternal = parsed.protocol === 'https:' && allowedHosts.includes(parsed.hostname);
   if (!minecraftUrl && !trustedExternal) throw new Error('Этот адрес не разрешён.');
   return shell.openExternal(parsed.href);
