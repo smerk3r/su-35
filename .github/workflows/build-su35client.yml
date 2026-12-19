@@ -20,7 +20,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build mod
-        run: ./gradlew --no-daemon clean build
+        run: bash ./gradlew --no-daemon clean build
       - name: Verify mod jar
         run: |
           test -f build/libs/SU35CLIENT-1.0.0.jar
