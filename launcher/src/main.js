@@ -398,7 +398,7 @@ function sendUpdateState(payload) {
 
 async function fetchJson(url) {
   const response = await fetch(url, {
-    headers: { 'User-Agent': 'SU35-CLIENT/0.2.1 (https://github.com/smerk3r/su-35)' },
+    headers: { 'User-Agent': 'SU35-CLIENT/0.2.4 (https://github.com/smerk3r/su-35)' },
     signal: AbortSignal.timeout(30000)
   });
   if (!response.ok) throw new Error('Сервис ответил HTTP ' + response.status + ': ' + new URL(url).hostname);
