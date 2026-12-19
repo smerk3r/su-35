@@ -866,7 +866,7 @@ handle('app:quit', () => {
 
 function safeSkinId(value) {
   const id = String(value || '');
-  if (!/^skin_[a-f0-9-]{8,80}\.png$/i.test(id)) throw new Error('Некорректный идентификатор скина.');
+  if (!/^skin_[a-f0-9-]{36}_[a-zA-Z0-9а-яА-Я_-]{1,40}\.png$/i.test(id)) throw new Error('Некорректный идентификатор скина.');
   return id;
 }
 function readPngSkin(file) {
