@@ -11,7 +11,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -89,9 +88,8 @@ public class Su35StrikeClient implements ClientModInitializer {
     }
 
     private static void updateClickCounters(Minecraft client) {
-        long window = client.getWindow().getWindow();
-        boolean leftDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_1) == GLFW.GLFW_PRESS;
-        boolean rightDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_2) == GLFW.GLFW_PRESS;
+        boolean leftDown = client.options.keyAttack.isDown();
+        boolean rightDown = client.options.keyUse.isDown();
         long now = System.currentTimeMillis();
 
         if (leftDown && !previousLeftDown) leftClicks.addLast(now);
