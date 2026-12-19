@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   windows:
@@ -76,6 +76,8 @@ jobs:
           node --check src/renderer.js
       - name: Build installer
         working-directory: launcher
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run dist:win
       - name: Upload installer
         uses: actions/upload-artifact@v4
