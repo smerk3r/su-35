@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; media-src 'self' data: blob:; connect-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SU35 CLIENT</title>
   <link rel="stylesheet" href="styles.css">
@@ -26,6 +26,7 @@
         <button class="nav-item interactive active" data-screen="home"><span class="nav-icon">⌂</span><span>Главная</span><kbd>01</kbd></button>
         <button class="nav-item interactive" data-screen="builds"><span class="nav-icon">▤</span><span>Сборки</span><kbd>02</kbd></button>
         <button class="nav-item interactive" data-screen="mods"><span class="nav-icon">◈</span><span>Моды</span><kbd>03</kbd></button>
+        <button class="nav-item interactive" data-screen="music"><span class="nav-icon"><img class="nav-headphones" src="assets/headphones.svg" alt=""></span><span>Музыка</span><kbd>04</kbd></button>
         <button class="nav-item interactive" data-screen="system"><span class="nav-icon">▦</span><span>Система</span><kbd>04</kbd></button>
       </nav>
       <div class="nav-caption second-caption">ПЕРСОНАЛИЗАЦИЯ</div>
@@ -43,6 +44,7 @@
       <header class="topbar">
         <div class="breadcrumbs"><span>SU35</span><i>/</i><strong id="topbar-section">Главная</strong></div>
         <div class="topbar-right">
+          <button class="music-top-button interactive" data-screen="music" title="Открыть музыку"><img src="assets/headphones.svg" alt=""><span>Музыка</span></button>
           <button class="top-icon interactive" data-action="open-game-folder" title="Папка Minecraft">↗</button>
           <button class="top-icon interactive" data-action="quit-app" title="Закрыть SU35 CLIENT">×</button>
           <button class="profile-chip interactive" data-screen="profile">
