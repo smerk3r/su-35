@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SU35 CLIENT</title>
   <link rel="stylesheet" href="styles.css">
@@ -26,6 +26,7 @@
         <button class="nav-item interactive active" data-screen="home"><span class="nav-icon">⌂</span><span>Главная</span><kbd>01</kbd></button>
         <button class="nav-item interactive" data-screen="builds"><span class="nav-icon">▤</span><span>Сборки</span><kbd>02</kbd></button>
         <button class="nav-item interactive" data-screen="mods"><span class="nav-icon">◈</span><span>Моды</span><kbd>03</kbd></button>
+        <button class="nav-item interactive" data-screen="system"><span class="nav-icon">▦</span><span>Система</span><kbd>04</kbd></button>
       </nav>
       <div class="nav-caption second-caption">ПЕРСОНАЛИЗАЦИЯ</div>
       <nav class="main-nav">
@@ -34,7 +35,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="sidebar-status"><span class="status-dot"></span><span>ЛОКАЛЬНЫЙ РЕЖИМ</span></div>
-        <div class="sidebar-version">SU35 CLIENT <span>v0.1.0</span></div>
+        <div class="sidebar-version">SU35 CLIENT <span>v0.2.0</span></div>
       </div>
     </aside>
     <section class="workspace">
