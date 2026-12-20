@@ -7,6 +7,7 @@ let activeScreen = 'home';
 let settingsCategory = 'Общие';
 let playBusy = false;
 let modrinthResults = [];
+let workspaceType = 'mod';
 let startupEntries = [];
 let processEntries = [];
 let versionsList = [];
@@ -178,27 +179,53 @@ function renderBuilds() {
 }
 
 function renderMods() {
-  const mods = appState.mods || [];
-  const enabled = mods.filter(mod => mod.enabled).length;
-  const list = mods.length ? mods.map((mod, index) => `<div class="panel mod-row">
-    <div class="mod-icon mod-file-mark">JAR</div><div class="mod-info"><b>${escapeHtml(mod.fileName)}</b><small>${(mod.size / 1024).toFixed(0)} KB · ${mod.enabled ? 'Активен' : 'Отключён'}</small></div>
-    <span class="compat">${escapeHtml(mod.compatibility)}</span>
-    <button class="outline-btn interactive" data-action="mod-info" data-index="${index}">Инфо</button>
-    <button class="outline-btn interactive" data-action="delete-mod" data-name="${escapeHtml(mod.storedName)}">Удалить</button>
-    <button class="switch interactive ${mod.enabled ? 'on' : ''}" role="switch" aria-checked="${mod.enabled}" aria-label="${mod.enabled ? 'Отключить' : 'Включить'} мод" data-action="toggle-mod" data-name="${escapeHtml(mod.storedName)}"></button>
-  </div>`).join('') : `<div class="panel empty-state"><h3>В этой сборке пока нет модов</h3><p>Найди мод в каталоге Modrinth ниже или открой папку сборки.</p><button class="outline-btn interactive" data-action="open-mods-folder">Открыть папку модов</button></div>`;
+  const type = ['mod', 'shader', 'resourcepack'].includes(workspaceType) ? workspaceType : 'mod';
+  const build = activeBuild();
+  const isMod = type === 'mod';
+  const title = isMod ? 'Моды' : type === 'shader' ? 'Шейдеры' : 'Ресурс-паки';
+  const description = isMod
+    ? 'Устанавливай моды Modrinth, включай, отключай и удаляй их.'
+    : type === 'shader'
+      ? 'Находи шейдеры Modrinth и устанавливай их прямо в выбранную сборку.'
+      : 'Находи ресурс-паки Modrinth и устанавливай их прямо в выбранную сборку.';
+  const folderName = isMod ? 'mods' : type === 'shader' ? 'shaderpacks' : 'resourcepacks';
+  const installed = isMod ? (appState.mods || []) : type === 'shader' ? (appState.shaderpacks || []) : (appState.resourcepacks || []);
+  const enabled = isMod ? installed.filter(item => item.enabled).length : installed.length;
+  const tabs = [
+    ['mod', '▦', 'Моды'],
+    ['shader', '✧', 'Шейдеры'],
+    ['resourcepack', '▧', 'Ресурс-паки']
+  ].map(([key, icon, label]) => `<button class="asset-tab interactive ${type === key ? 'active' : ''}" data-action="switch-build-assets" data-type="${key}"><span>${icon}</span>${label}</button>`).join('');
+  const list = installed.length ? installed.map((item, index) => {
+    if (isMod) return `<div class="panel mod-row">
+      <div class="mod-icon mod-file-mark">JAR</div><div class="mod-info"><b>${escapeHtml(item.fileName)}</b><small>${(item.size / 1024).toFixed(0)} KB · ${item.enabled ? 'Активен' : 'Отключён'}</small></div>
+      <span class="compat">${escapeHtml(item.compatibility)}</span>
+      <button class="outline-btn interactive" data-action="mod-info" data-index="${index}">Инфо</button>
+      <button class="outline-btn interactive" data-action="delete-mod" data-name="${escapeHtml(item.storedName)}">Удалить</button>
+      <button class="switch interactive ${item.enabled ? 'on' : ''}" role="switch" aria-checked="${item.enabled}" aria-label="${item.enabled ? 'Отключить' : 'Включить'} мод" data-action="toggle-mod" data-name="${escapeHtml(item.storedName)}"></button>
+    </div>`;
+    const mark = type === 'shader' ? 'SHD' : 'RP';
+    return `<div class="panel mod-row">
+      <div class="mod-icon mod-file-mark">${mark}</div><div class="mod-info"><b>${escapeHtml(item.fileName)}</b><small>${(item.size / 1024).toFixed(0)} KB · Установлен в ${folderName}</small></div>
+      <button class="outline-btn interactive" data-action="delete-asset" data-type="${type}" data-name="${escapeHtml(item.storedName)}">Удалить</button>
+    </div>`;
+  }).join('') : `<div class="panel empty-state"><h3>Пока ничего не установлено</h3><p>${isMod ? 'Найди мод в каталоге Modrinth ниже.' : type === 'shader' ? 'Найди шейдер в каталоге ниже — он попадёт в shaderpacks.' : 'Найди ресурс-пак в каталоге ниже — он попадёт в resourcepacks.'}</p><button class="outline-btn interactive" data-action="open-assets-folder" data-type="${type}">Открыть папку</button></div>`;
   const hits = modrinthResults.length ? modrinthResults.map(project => `<article class="panel discover-card">
     <img class="discover-icon" src="${escapeHtml(project.icon || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
     <div class="discover-copy"><b>${escapeHtml(project.title)}</b><p>${escapeHtml(project.description || 'Modrinth project')}</p><small>${Number(project.downloads).toLocaleString('ru-RU')} загрузок · ${escapeHtml(project.author)}</small></div>
-    <button class="primary-btn interactive" data-action="install-modrinth" data-project-id="${escapeHtml(project.id)}">Установить</button>
-  </article>`).join('') : `<div class="panel empty-state discover-empty"><h3>Найди мод для своей сборки</h3><p>Поиск показывает только проекты, у которых есть версия для Minecraft ${escapeHtml(activeBuild().version)} и ${escapeHtml(activeBuild().loader)}.</p></div>`;
-  return `${pageHead('УПРАВЛЕНИЕ СБОРКОЙ', 'Моды', 'Устанавливай моды из Modrinth, включай, отключай и удаляй их.')}
-    <div class="panel mod-summary"><div><b>${mods.length} модов</b><small>${enabled} активно · ${mods.length - enabled} отключено</small></div><span class="build-tag">${escapeHtml(activeBuild().name)} · ${escapeHtml(activeBuild().version)}</span><button class="outline-btn interactive" data-action="open-mods-folder">Папка модов</button></div>
-    <div class="mod-list">${list}</div>
-    <section class="discover-section"><div class="discover-head"><div><div class="eyebrow">MODRINTH</div><h2>Каталог модов</h2><p>Результаты фильтруются по версии игры и загрузчику выбранной сборки.</p></div><div class="modrinth-mark">MODRINTH</div></div>
-      <div class="discover-search"><input class="text-input" id="modrinth-query" placeholder="Например, Sodium, AppleSkin, Xaero..." value=""><button class="primary-btn interactive" data-action="search-modrinth">Найти моды</button></div>
-      <div id="modrinth-results" class="discover-list">${hits}</div>
-    </section>`;
+    <button class="primary-btn interactive" data-action="install-modrinth" data-project-id="${escapeHtml(project.id)}" data-type="${type}">Установить</button>
+  </article>`).join('') : `<div class="panel empty-state discover-empty"><h3>Каталог Modrinth — ${title.toLowerCase()}</h3><p>Показываем проекты для Minecraft ${escapeHtml(build.version)}${isMod ? ' и загрузчика ' + escapeHtml(build.loader) : ''}.</p></div>`;
+  return `${pageHead('УПРАВЛЕНИЕ СБОРКОЙ', title, description)}
+    <div class="asset-workspace">
+      <div class="asset-switcher">${tabs}</div>
+      <div class="panel mod-summary"><div><b>${installed.length} ${isMod ? 'модов' : type === 'shader' ? 'шейдеров' : 'ресурс-паков'}</b><small>${isMod ? enabled + ' активно · ' + (installed.length - enabled) + ' отключено' : 'Установлено в отдельную папку этой сборки'}</small></div><span class="build-tag">${escapeHtml(build.name)} · ${escapeHtml(build.version)}</span><button class="outline-btn interactive" data-action="open-assets-folder" data-type="${type}">Папка</button></div>
+      <div class="mod-list">${list}</div>
+      <section class="discover-section"><div class="discover-head"><div><div class="eyebrow">MODRINTH</div><h2>Каталог ${title.toLowerCase()}</h2><p>Поиск и установка в выбранную сборку. Подходящие версии Minecraft учитываются автоматически.</p></div><div class="modrinth-mark">MODRINTH</div></div>
+        <div class="discover-search"><input class="text-input" id="modrinth-query" placeholder="${isMod ? 'Например, Sodium, AppleSkin, Xaero...' : type === 'shader' ? 'Например, Complementary, BSL...' : 'Например, Faithful, Fresh Animations...'}" value=""><button class="primary-btn interactive" data-action="search-modrinth" data-type="${type}">Найти ${title.toLowerCase()}</button></div>
+        <div id="modrinth-results" class="discover-list">${hits}</div>
+      </section>
+      <div class="asset-switcher asset-switcher-bottom">${tabs}</div>
+    </div>`;
 }
 
 function settingRow(title, description, control) {
@@ -434,7 +461,7 @@ async function handleAction(action, target) {
     case 'open-build-workspace': {
       if (id && id !== appState.selectedBuildId) await callApi('selectBuild', id);
       await refreshState();
-      activeScreen = 'mods'; renderScreen();
+      workspaceType = 'mod'; modrinthResults = []; activeScreen = 'mods'; renderScreen();
       toast('Открыта сборка ' + activeBuild().name + '.'); return;
     }
     case 'run-build': {
@@ -467,7 +494,21 @@ async function handleAction(action, target) {
     case 'build-settings': {
       await callApi('selectBuild', id); await refreshState(); settingsCategory = 'Minecraft'; if (activeScreen === 'settings') renderScreen(); else nav('settings'); return;
     }
+    case 'switch-build-assets': workspaceType = target.dataset.type; modrinthResults = []; renderScreen(); return;
     case 'open-mods-folder': await callApi('openModsFolder', appState.selectedBuildId); return toast('Папка модов открыта.');
+    case 'open-assets-folder': {
+      const type = target.dataset.type;
+      await callApi('openAssetFolder', { id: appState.selectedBuildId, kind: type });
+      toast('Папка ' + (type === 'shader' ? 'шейдеров' : 'ресурс-паков') + ' открыта.'); return;
+    }
+    case 'delete-asset': {
+      const yes = await modal({ title: 'Удалить файл?', message: 'Файл будет удалён из выбранной сборки.', danger: true, confirmText: 'Удалить' });
+      if (!yes) return;
+      const type = target.dataset.type;
+      const result = await callApi('deleteAsset', { id: appState.selectedBuildId, kind: type, storedName: target.dataset.name });
+      if (type === 'shader') appState.shaderpacks = result; else appState.resourcepacks = result;
+      renderScreen(); toast('Файл удалён.'); return;
+    }
     case 'toggle-mod': {
       appState.mods = await callApi('toggleMod', { id: appState.selectedBuildId, storedName: target.dataset.name });
       renderScreen(); return toast('Состояние мода изменено.');
@@ -479,15 +520,18 @@ async function handleAction(action, target) {
       renderScreen(); toast('Мод удалён.'); return;
     }
     case 'search-modrinth': {
+      const type = target.dataset.type || workspaceType;
       const query = $('#modrinth-query')?.value || '';
-      const results = await callApi('searchModrinth', { query, version: activeBuild().version, loader: activeBuild().loader });
-      modrinthResults = results.hits || []; renderScreen();
+      const results = await callApi('searchModrinth', { query, type, version: activeBuild().version, loader: activeBuild().loader });
+      workspaceType = type; modrinthResults = results.hits || []; renderScreen();
       toast(results.totalHits ? 'Найдено проектов: ' + results.totalHits : 'Ничего не найдено.'); return;
     }
     case 'install-modrinth': {
       target.disabled = true; target.textContent = 'Загрузка...';
-      const result = await callApi('installModrinth', { projectId: target.dataset.projectId, buildId: appState.selectedBuildId });
-      await refreshState(); toast('Установлен ' + result.filename); return;
+      const type = target.dataset.type || workspaceType;
+      const result = await callApi('installModrinth', { projectId: target.dataset.projectId, buildId: appState.selectedBuildId, type });
+      await refreshState();
+      toast((type === 'mod' ? 'Мод установлен: ' : type === 'shader' ? 'Шейдер установлен: ' : 'Ресурс-пак установлен: ') + result.filename); return;
     }
     case 'choose-local-profile': {
       await callApi('updateProfile', { nickname: $('#nickname-input')?.value || appState.profile.nickname });
