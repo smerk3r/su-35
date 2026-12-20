@@ -139,3 +139,12 @@ button:disabled{opacity:.55;cursor:wait;transform:none!important;filter:none!imp
 .mod-list::-webkit-scrollbar-track,.main-view::-webkit-scrollbar-track{background:#101215;border-radius:10px;}
 .mod-list::-webkit-scrollbar-thumb,.main-view::-webkit-scrollbar-thumb{background:#55504a;border:2px solid #101215;border-radius:10px;}
 .mod-list::-webkit-scrollbar-thumb:hover,.main-view::-webkit-scrollbar-thumb:hover{background:#8c7863;}
+
+/* SU35 CLIENT 0.2.9 — build content categories */
+.asset-workspace{display:flex;flex-direction:column;gap:15px}
+.asset-switcher{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
+.asset-tab{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 15px;border:1px solid transparent;border-radius:9px;background:transparent;color:#929ba4;font:inherit;font-size:11px;font-weight:650;cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .18s}
+.asset-tab span{font-size:15px;color:var(--accent2)}
+.asset-tab:hover{background:rgba(255,255,255,.045);color:#e9edf0;transform:translateY(-1px)}
+.asset-tab.active{background:rgba(217,163,107,.12);border-color:rgba(217,163,107,.24);color:#f0c49a}
+.asset-switcher-bottom{justify-content:center;margin-top:8px}
