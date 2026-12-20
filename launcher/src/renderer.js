@@ -396,6 +396,35 @@ function modal({ title, message, input = false, value = '', placeholder = '', da
   });
 }
 
+function trashDialogShell(content, extraClass = '') {
+  modalRoot.innerHTML = `<div class="modal-backdrop trash-backdrop"><section class="trash-dialog ${extraClass}" role="dialog" aria-modal="true" aria-live="polite">${content}</section></div>`;
+}
+
+async function playTrashAnimation(fileName, kind) {
+  const safeName = escapeHtml(fileName);
+  trashDialogShell(`
+    <div class="trash-eyebrow">SU35 FILE MANAGER</div>
+    <h3>Перемещаем в корзину</h3>
+    <p class="trash-subtitle">${safeName}</p>
+    <div class="trash-stage">
+      <div class="trash-file"><span class="trash-file-icon">${kind === 'Мод' ? 'JAR' : kind === 'Шейдер' ? 'SHD' : 'ZIP'}</span><b>${safeName}</b></div>
+      <div class="trash-bin"><span class="trash-bin-lid"></span><span class="trash-bin-body">♲</span><small>КОРЗИНА</small></div>
+      <span class="trash-fake-cursor" aria-hidden="true"><svg viewBox="0 0 24 30"><path d="M3 2 L3 23 L8.5 17.5 L12.5 27 L16 25.5 L12 16.5 L20 16 Z" fill="#fff" stroke="#15191e" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
+    </div>
+    <div class="trash-progress"><span></span></div>
+    <div class="trash-status">Подготавливаем файл к удалению…</div>
+  `, 'is-moving');
+  await wait(appState?.settings?.animations === false ? 80 : 1550);
+}
+
+function showTrashComplete(message) {
+  trashDialogShell(`<div class="trash-result-icon">✓</div><h3>${escapeHtml(message)}</h3><p class="trash-subtitle">Файл удалён из выбранной сборки.</p>`, 'is-complete');
+}
+
+function showTrashError(message) {
+  trashDialogShell(`<div class="trash-result-icon is-error">!</div><h3>Не удалось удалить файл</h3><p class="trash-subtitle">${escapeHtml(message || 'Попробуй ещё раз.')}</p>`, 'is-error');
+}
+
 async function refreshState() {
   appState = await callApi('getState');
   renderScreen();
@@ -515,22 +544,48 @@ async function handleAction(action, target) {
       toast('Папка ' + (type === 'shader' ? 'шейдеров' : 'ресурс-паков') + ' открыта.'); return;
     }
     case 'delete-asset': {
-      const yes = await modal({ title: 'Удалить файл?', message: 'Файл будет удалён из выбранной сборки.', danger: true, confirmText: 'Удалить' });
-      if (!yes) return;
       const type = target.dataset.type;
-      const result = await callApi('deleteAsset', { id: appState.selectedBuildId, kind: type, storedName: target.dataset.name });
-      if (type === 'shader') appState.shaderpacks = result; else appState.resourcepacks = result;
-      renderScreen(); toast('Файл удалён.'); return;
+      const list = type === 'shader' ? (appState.shaderpacks || []) : (appState.resourcepacks || []);
+      const item = list.find(entry => entry.storedName === target.dataset.name);
+      const label = type === 'shader' ? 'Шейдер' : 'Ресурс-пак';
+      const yes = await modal({ title: 'Отправить в корзину?', message: 'После анимации файл будет удалён из выбранной сборки.', danger: true, confirmText: 'В корзину' });
+      if (!yes) return;
+      await playTrashAnimation(item?.fileName || target.dataset.name, label);
+      try {
+        const result = await callApi('deleteAsset', { id: appState.selectedBuildId, kind: type, storedName: target.dataset.name });
+        if (type === 'shader') appState.shaderpacks = result; else appState.resourcepacks = result;
+        showTrashComplete(label + ' удалён');
+        await wait(650);
+        modalRoot.innerHTML = '';
+        renderScreen(); toast('Файл удалён.'); return;
+      } catch (error) {
+        showTrashError(error.message);
+        await wait(1400);
+        modalRoot.innerHTML = '';
+        throw error;
+      }
     }
     case 'toggle-mod': {
       appState.mods = await callApi('toggleMod', { id: appState.selectedBuildId, storedName: target.dataset.name });
       renderScreen(); return toast('Состояние мода изменено.');
     }
     case 'delete-mod': {
-      const yes = await modal({ title: 'Удалить мод?', message: 'Файл будет удалён из папки выбранной сборки.', danger: true, confirmText: 'Удалить' });
+      const item = (appState.mods || []).find(entry => entry.storedName === target.dataset.name);
+      const yes = await modal({ title: 'Отправить мод в корзину?', message: 'После анимации файл будет удалён из папки выбранной сборки.', danger: true, confirmText: 'В корзину' });
       if (!yes) return;
-      appState.mods = await callApi('deleteMod', { id: appState.selectedBuildId, storedName: target.dataset.name });
-      renderScreen(); toast('Мод удалён.'); return;
+      await playTrashAnimation(item?.fileName || target.dataset.name, 'Мод');
+      try {
+        appState.mods = await callApi('deleteMod', { id: appState.selectedBuildId, storedName: target.dataset.name });
+        showTrashComplete('Мод удалён');
+        await wait(650);
+        modalRoot.innerHTML = '';
+        renderScreen(); toast('Мод удалён.'); return;
+      } catch (error) {
+        showTrashError(error.message);
+        await wait(1400);
+        modalRoot.innerHTML = '';
+        throw error;
+      }
     }
     case 'search-modrinth': {
       const type = target.dataset.type || workspaceType;
