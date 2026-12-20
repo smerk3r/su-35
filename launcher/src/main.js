@@ -447,6 +447,7 @@ const { promisify } = require('node:util');
 const crypto = require('node:crypto');
 const execFileAsync = promisify(execFile);
 const runningGames = new Map();
+let gameLaunchInProgress = false;
 let cachedVersions = { at: 0, data: null };
 let updaterAvailable = false;
 let updaterDownloaded = false;
@@ -467,6 +468,22 @@ try {
 
 function sendUpdateState(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', payload);
+}
+
+function sendGameState(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('game:state', payload);
+}
+
+function finishGame(pid, reason = 'exit') {
+  const game = runningGames.get(pid);
+  if (!game) return;
+  runningGames.delete(pid);
+  sendGameState({ status: 'stopped', build: game.build, reason });
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  }
 }
 
 async function fetchJson(url) {
@@ -632,6 +649,10 @@ async function findJavaExecutable() {
 }
 
 handle('game:launch-build', async (buildId) => {
+  if (gameLaunchInProgress || runningGames.size) throw new Error('Minecraft уже запускается или работает. Повторный запуск заблокирован.');
+  gameLaunchInProgress = true;
+  sendGameState({ status: 'starting', build: readState().builds.find(item => item.id === buildId)?.name || 'Minecraft' });
+  try {
   if (process.platform !== 'win32') throw new Error('Запуск Minecraft из SU35 в этой сборке доступен для Windows.');
   const state = readState();
   const build = state.builds.find(item => item.id === buildId);
@@ -684,10 +705,13 @@ handle('game:launch-build', async (buildId) => {
       : 'Проверь журнал запуска: открой Настройки → Папка логов → minecraft-launcher.log.';
     throw new Error('Minecraft не смог запуститься. ' + javaHint + (details ? '\n\nДиагностика:\n' + details : ' Подробности записаны в minecraft-launcher.log.'));
   }
+  gameLaunchInProgress = false;
   runningGames.set(child.pid, { pid: child.pid, build: build.name, startedAt: Date.now() });
+  sendGameState({ status: 'running', pid: child.pid, build: build.name });
   createCompanionWindow();
-  child.once('close', () => runningGames.delete(child.pid));
-  child.once('error', () => runningGames.delete(child.pid));
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
+  child.once('close', () => finishGame(child.pid, 'exit'));
+  child.once('error', () => finishGame(child.pid, 'error'));
   const closedText = autoCloseResult.closed.length
     ? ' Закрыты приложения: ' + autoCloseResult.closed.join(', ') + '.'
     : '';
@@ -695,8 +719,12 @@ handle('game:launch-build', async (buildId) => {
     ? ' Не все выбранные приложения закрылись автоматически — проверь, нет ли у них диалогов с несохранёнными данными.'
     : '';
   return { pid: child.pid, message: 'Minecraft запускается. Первая установка может занять несколько минут.' + closedText + pendingText };
+  } catch (error) {
+    gameLaunchInProgress = false;
+    sendGameState({ status: 'idle', message: error?.message || 'Не удалось запустить Minecraft.' });
+    throw error;
+  }
 });
-
 function startupId(key, name) {
   return crypto.createHash('sha256').update(key + '|' + name).digest('hex').slice(0, 20);
 }
