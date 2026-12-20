@@ -1,4 +1,5 @@
-name: Build SU35CLIENT Fabric Mod
+name: Build SU35CLIENT Fabric versions
+
 on:
   push:
     branches: [main]
@@ -6,39 +7,76 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   build:
+    name: Fabric Minecraft ${{ matrix.minecraft }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: '1.21.11'
+            api: '0.141.7+1.21.11'
+            java: '21'
+          - minecraft: '26.1.2'
+            api: '0.155.5+26.1.2'
+            java: '25'
+          - minecraft: '26.2'
+            api: '0.161.2+26.2'
+            java: '25'
+          - minecraft: '26.3'
+            api: '0.170.0+26.3'
+            java: '25'
+          - minecraft: '26.4.1'
+            api: '0.170.0+26.4.1'
+            java: '25'
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Java 21
+      - name: Set up Java ${{ matrix.java }}
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: ${{ matrix.java }}
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build mod
-        run: bash ./gradlew --no-daemon clean build
-      - name: Verify mod jar
+        run: >-
+          bash ./gradlew --no-daemon clean build
+          -Pminecraft_version=${{ matrix.minecraft }}
+          -Pfabric_api_version=${{ matrix.api }}
+          -Pjava_version=${{ matrix.java }}
+      - name: Verify mod JAR
         run: |
-          test -f build/libs/SU35CLIENT-1.0.0.jar
-          jar tf build/libs/SU35CLIENT-1.0.0.jar | grep -E 'fabric.mod.json|Su35StrikeClient.class'
-      - name: Upload SU35CLIENT jar
+          JAR="build/libs/SU35CLIENT-${{ matrix.minecraft }}-Fabric-1.0.0.jar"
+          test -f "$JAR"
+          jar tf "$JAR" | grep -E 'fabric.mod.json|Su35StrikeClient.class'
+      - name: Upload versioned JAR
         uses: actions/upload-artifact@v4
         with:
-          name: SU35CLIENT-1.21.11-Fabric
-          path: build/libs/SU35CLIENT-1.0.0.jar
+          name: SU35CLIENT-MC-${{ matrix.minecraft }}-Fabric
+          path: build/libs/SU35CLIENT-${{ matrix.minecraft }}-Fabric-1.0.0.jar
           if-no-files-found: error
 
-      - name: Publish SU35CLIENT GitHub release
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+  release:
+    name: Publish all successful version builds
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built JARs
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+      - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: SU35CLIENT v1.0.0 (Fabric 1.21.11)
-          files: build/libs/SU35CLIENT-1.0.0.jar
+          tag_name: v1.1.0
+          name: SU35CLIENT v1.1.0 — Fabric multi-version
+          files: release-files/*.jar
           overwrite_files: true
           generate_release_notes: true
