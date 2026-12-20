@@ -72,8 +72,7 @@ function ensureLayout(state) {
 
   for (const build of state.builds) {
     const dir = instancePath(build.id);
-    fs.mkdirSync(path.join(dir, 'mods'), { recursive: true });
-    fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
+    for (const folder of ['mods', 'shaderpacks', 'resourcepacks', 'config']) fs.mkdirSync(path.join(dir, folder), { recursive: true });
   }
 }
 
@@ -127,6 +126,26 @@ function writeState(state) {
 
 function selectedBuild(state) {
   return state.builds.find(b => b.id === state.selectedBuildId) || state.builds[0];
+}
+
+function assetFolder(kind) {
+  const folders = { shader: 'shaderpacks', resourcepack: 'resourcepacks' };
+  if (!Object.prototype.hasOwnProperty.call(folders, kind)) throw new Error('Неизвестный тип контента.');
+  return folders[kind];
+}
+
+function listAssetsFor(id, kind) {
+  const folder = assetFolder(kind);
+  const dir = path.join(instancePath(id), folder);
+  fs.mkdirSync(dir, { recursive: true });
+  return fs.readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isFile() && /\\.(zip|jar)$/i.test(entry.name))
+    .map(entry => {
+      const fullPath = path.join(dir, entry.name);
+      const stat = fs.statSync(fullPath);
+      return { fileName: entry.name, storedName: entry.name, size: stat.size };
+    })
+    .sort((a, b) => a.fileName.localeCompare(b.fileName));
 }
 
 function listModsFor(id) {
@@ -235,12 +254,16 @@ handle('state:get', () => {
     settings: { ...state.settings, startWithWindows: Boolean(app.getLoginItemSettings().openAtLogin) },
     ownAutostart: Boolean(app.getLoginItemSettings().openAtLogin),
     mods: listModsFor(state.selectedBuildId),
+    shaderpacks: listAssetsFor(state.selectedBuildId, 'shader'),
+    resourcepacks: listAssetsFor(state.selectedBuildId, 'resourcepack'),
     instanceRoot: p.instances,
     storagePaths: {
       root: p.root,
       instances: p.instances,
       currentBuild,
       currentMods: path.join(currentBuild, 'mods'),
+      currentShaderpacks: path.join(currentBuild, 'shaderpacks'),
+      currentResourcepacks: path.join(currentBuild, 'resourcepacks'),
       backups: p.backups,
       downloads: p.downloads,
       music: p.music,
@@ -381,6 +404,8 @@ handle('app:open-folder', async (folder) => {
     data: p.root,
     currentBuild: instancePath(readState().selectedBuildId),
     currentMods: path.join(instancePath(readState().selectedBuildId), 'mods'),
+    currentShaderpacks: path.join(instancePath(readState().selectedBuildId), 'shaderpacks'),
+    currentResourcepacks: path.join(instancePath(readState().selectedBuildId), 'resourcepacks'),
     backups: p.backups,
     downloads: p.downloads,
     logs: p.logs
@@ -472,64 +497,78 @@ handle('catalog:versions', async ({ includeSnapshots = false } = {}) => {
   return cachedVersions.data.filter(v => includeSnapshots || v.type === 'release');
 });
 
-handle('modrinth:search', async ({ query = '', version, loader = 'Fabric', offset = 0 } = {}) => {
+handle('modrinth:search', async ({ query = '', version, loader = 'Fabric', offset = 0, type = 'mod' } = {}) => {
+  const projectType = ['mod', 'shader', 'resourcepack'].includes(type) ? type : 'mod';
   const params = new URLSearchParams();
   if (String(query).trim()) params.set('query', String(query).trim().slice(0, 100));
   params.set('limit', '30');
   params.set('offset', String(Math.max(0, Math.min(300, Number(offset) || 0))));
   params.set('index', 'relevance');
-  const facets = [['project_type:mod']];
+  const facets = [['project_type:' + projectType]];
   if (version) facets.push(['versions:' + String(version).slice(0, 20)]);
-  if (['Fabric', 'Forge', 'NeoForge', 'Quilt'].includes(loader)) facets.push(['categories:' + loader.toLowerCase()]);
+  if (projectType === 'mod' && ['Fabric', 'Forge', 'NeoForge', 'Quilt'].includes(loader)) facets.push(['categories:' + loader.toLowerCase()]);
   params.set('facets', JSON.stringify(facets));
   const result = await fetchJson('https://api.modrinth.com/v2/search?' + params.toString());
   return {
     totalHits: result.total_hits || 0,
     hits: (result.hits || []).map(project => ({
-      id: project.project_id,
-      slug: project.slug,
-      title: project.title,
-      description: project.description,
-      icon: project.icon_url || null,
-      downloads: project.downloads || 0,
-      author: project.author || '',
+      id: project.project_id, slug: project.slug, title: project.title,
+      description: project.description, icon: project.icon_url || null,
+      downloads: project.downloads || 0, author: project.author || '',
       categories: project.categories || [],
-      url: 'https://modrinth.com/mod/' + encodeURIComponent(project.slug)
+      url: 'https://modrinth.com/' + projectType + '/' + encodeURIComponent(project.slug)
     }))
   };
 });
 
-handle('modrinth:install', async ({ projectId, buildId } = {}) => {
+handle('modrinth:install', async ({ projectId, buildId, type = 'mod' } = {}) => {
+  const projectType = ['mod', 'shader', 'resourcepack'].includes(type) ? type : 'mod';
   if (!/^[A-Za-z0-9]{8,64}$/.test(String(projectId || ''))) throw new Error('Некорректный ID проекта Modrinth.');
   const state = readState();
   const build = state.builds.find(item => item.id === buildId);
   if (!build) throw new Error('Сборка не найдена.');
-  const loader = String(build.loader || 'Fabric').toLowerCase();
   const versionsUrl = new URL('https://api.modrinth.com/v2/project/' + encodeURIComponent(projectId) + '/version');
   versionsUrl.searchParams.set('game_versions', JSON.stringify([build.version]));
-  versionsUrl.searchParams.set('loaders', JSON.stringify([loader]));
+  if (projectType === 'mod') versionsUrl.searchParams.set('loaders', JSON.stringify([String(build.loader || 'Fabric').toLowerCase()]));
   const versions = await fetchJson(versionsUrl.toString());
   const release = (versions || []).find(item => item.version_type === 'release') || versions?.[0];
-  if (!release || !Array.isArray(release.files) || !release.files.length) {
-    throw new Error('Для ' + build.version + ' и ' + build.loader + ' нет подходящей версии этого мода.');
-  }
+  if (!release || !Array.isArray(release.files) || !release.files.length) throw new Error('Для Minecraft ' + build.version + ' нет подходящей версии этого проекта.');
   const file = release.files.find(item => item.primary) || release.files[0];
   const fileUrl = new URL(file.url);
-  if (fileUrl.protocol !== 'https:' || !['cdn.modrinth.com', 'cdn-raw.modrinth.com'].includes(fileUrl.hostname)) {
-    throw new Error('Неожиданный адрес скачивания Modrinth.');
-  }
-  const filename = safeModFilename(file.filename || 'mod.jar');
-  const dir = path.join(instancePath(build.id), 'mods');
+  if (fileUrl.protocol !== 'https:' || !['cdn.modrinth.com', 'cdn-raw.modrinth.com'].includes(fileUrl.hostname)) throw new Error('Неожиданный адрес скачивания Modrinth.');
+  const extension = projectType === 'mod' ? '.jar' : '.zip';
+  const filename = path.basename(String(file.filename || 'download' + extension)).replace(/[<>:"/\\\\|?*\\x00-\\x1F]/g, '_').trim().slice(0, 180);
+  if (!filename.toLowerCase().endsWith(extension)) throw new Error('Modrinth вернул файл неподдерживаемого формата. Ожидался ' + extension + '.');
+  const folder = projectType === 'mod' ? 'mods' : assetFolder(projectType);
+  const dir = path.join(instancePath(build.id), folder);
   fs.mkdirSync(dir, { recursive: true });
   const destination = path.join(dir, filename);
-  if (fs.existsSync(destination)) throw new Error('Этот мод уже установлен.');
-  const response = await fetch(fileUrl, { signal: AbortSignal.timeout(120000), headers: { 'User-Agent': 'SU35-CLIENT/0.2.1' } });
-  if (!response.ok) throw new Error('Не удалось скачать мод: HTTP ' + response.status);
+  if (fs.existsSync(destination)) throw new Error('Этот файл уже установлен.');
+  const response = await fetch(fileUrl, { signal: AbortSignal.timeout(120000), headers: { 'User-Agent': 'SU35-CLIENT/0.2.9' } });
+  if (!response.ok) throw new Error('Не удалось скачать файл: HTTP ' + response.status);
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (!bytes.length || bytes.length > 200 * 1024 * 1024) throw new Error('Размер файла мода недопустим.');
-  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('Скачанный файл не похож на корректный архив .jar.');
+  if (!bytes.length || bytes.length > 500 * 1024 * 1024) throw new Error('Размер файла недопустим.');
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('Скачанный файл не похож на корректный ZIP/JAR-архив.');
   fs.writeFileSync(destination, bytes, { flag: 'wx' });
-  return { filename, size: bytes.length, project: release.name || release.version_number, mods: listModsFor(build.id) };
+  return { filename, size: bytes.length, project: release.name || release.version_number, installed: projectType === 'mod' ? listModsFor(build.id) : listAssetsFor(build.id, projectType) };
+});
+
+handle('assets:delete', ({ id, kind, storedName } = {}) => {
+  const folder = assetFolder(kind);
+  const dir = path.resolve(instancePath(id), folder);
+  if (typeof storedName !== 'string' || /[\\\\/]/.test(storedName)) throw new Error('Некорректное имя файла.');
+  const file = path.resolve(dir, storedName);
+  if (!file.startsWith(dir + path.sep) || !fs.existsSync(file)) throw new Error('Файл не найден.');
+  fs.unlinkSync(file);
+  return listAssetsFor(id, kind);
+});
+
+handle('assets:open-folder', async ({ id, kind } = {}) => {
+  const dir = path.join(instancePath(id), assetFolder(kind));
+  fs.mkdirSync(dir, { recursive: true });
+  const error = await shell.openPath(dir);
+  if (error) throw new Error(error);
+  return dir;
 });
 
 handle('mods:delete', ({ id, storedName } = {}) => {
