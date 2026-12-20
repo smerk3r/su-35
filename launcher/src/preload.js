@@ -46,6 +46,8 @@ contextBridge.exposeInMainWorld('su35', {
   searchModrinth: options => invoke('modrinth:search', options),
   installModrinth: options => invoke('modrinth:install', options),
   deleteMod: options => invoke('mods:delete', options),
+  deleteAsset: options => invoke('assets:delete', options),
+  openAssetFolder: options => invoke('assets:open-folder', options),
   listStartup: () => invoke('system:startup-list'),
   setOwnAutostart: enabled => invoke('system:startup-own', enabled),
   startupAction: options => invoke('system:startup-action', options),
