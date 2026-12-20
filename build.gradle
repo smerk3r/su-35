@@ -22,12 +22,14 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+def modVersion = project.version
+def minecraftVersion = project.minecraft_version
+
 processResources {
-	def modVersion = project.version
 	inputs.property "version", modVersion
-	inputs.property "minecraft_version", project.minecraft_version
+	inputs.property "minecraft_version", minecraftVersion
 	filesMatching("fabric.mod.json") {
-		expand "version": modVersion, "minecraft_version": project.minecraft_version
+		expand "version": modVersion, "minecraft_version": minecraftVersion
 	}
 }
 
