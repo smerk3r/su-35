@@ -624,6 +624,11 @@ document.addEventListener('keydown', async event => {
 (async function init() {
   try {
     await refreshState();
+    if (window.su35.onModsChanged) window.su35.onModsChanged(payload => {
+      if (!payload || payload.buildId !== appState?.selectedBuildId) return;
+      appState.mods = Array.isArray(payload.mods) ? payload.mods : [];
+      renderScreen();
+    });
     try {
       languageOptions = await callApi('listLanguages');
       if (!languageOptions.some(item => item.code === appState.settings.language)) languageOptions.unshift({ code: appState.settings.language || 'ru', name: appState.settings.language || 'Custom' });
