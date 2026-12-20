@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.EquipmentSlot;
 
 import java.io.IOException;
@@ -39,6 +40,11 @@ public class Su35StrikeClient implements ClientModInitializer {
     private static boolean autoSprint = true;
     private static boolean noHurtCam = false;
     private static boolean fpsBoostEnabled = false;
+    private static boolean showInventoryHud = true;
+    private static boolean sprintCam = true;
+    private static int inventoryX = 8, inventoryY = 205;
+    private static int inventoryRefreshTicks;
+    private static int totemCount, gappleCount, potionCount, pearlCount;
 
     private static int fpsX = 8, fpsY = 8;
     private static int cpsX = 8, cpsY = 31;
@@ -59,6 +65,10 @@ public class Su35StrikeClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         loadConfig();
+
+        Minecraft.getInstance().execute(() -> {
+            if (Minecraft.getInstance().options != null) Minecraft.getInstance().options.bobView().set(sprintCam);
+        });
 
         openCompanionKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.su35client.companion",
@@ -89,6 +99,10 @@ public class Su35StrikeClient implements ClientModInitializer {
             }
 
             updateClickCounters(client);
+            if (++inventoryRefreshTicks >= 10) {
+                inventoryRefreshTicks = 0;
+                refreshInventoryCounters(client);
+            }
         });
     }
 
@@ -126,6 +140,29 @@ public class Su35StrikeClient implements ClientModInitializer {
             savedDamageTilt = null;
         }
         noHurtCam = enabled;
+        client.options.save();
+        saveConfig();
+    }
+
+    private static void refreshInventoryCounters(Minecraft client) {
+        totemCount = countItem(client, Items.TOTEM_OF_UNDYING);
+        gappleCount = countItem(client, Items.GOLDEN_APPLE) + countItem(client, Items.ENCHANTED_GOLDEN_APPLE);
+        potionCount = countItem(client, Items.POTION) + countItem(client, Items.SPLASH_POTION) + countItem(client, Items.LINGERING_POTION);
+        pearlCount = countItem(client, Items.ENDER_PEARL);
+    }
+
+    private static int countItem(Minecraft client, net.minecraft.world.item.Item item) {
+        int total = 0;
+        for (ItemStack stack : client.player.getInventory().items) if (stack.is(item)) total += stack.getCount();
+        for (ItemStack stack : client.player.getInventory().offhand) if (stack.is(item)) total += stack.getCount();
+        return total;
+    }
+
+    private static void setSprintCam(boolean enabled) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.options == null) return;
+        sprintCam = enabled;
+        client.options.bobView().set(enabled);
         client.options.save();
         saveConfig();
     }
@@ -189,6 +226,10 @@ public class Su35StrikeClient implements ClientModInitializer {
         if (showKeystrokes) {
             drawKeys(graphics, client);
         }
+        if (showInventoryHud) {
+            drawPanel(graphics, inventoryX, inventoryY, 230, 20,
+                    "TOTEM " + totemCount + "   GAPPLE " + gappleCount + "   POT " + potionCount + "   PEARL " + pearlCount);
+        }
         if (showCoordinates) {
             String coords = String.format("XYZ  %.1f  %.1f  %.1f",
                     client.player.getX(), client.player.getY(), client.player.getZ());
@@ -235,6 +276,9 @@ public class Su35StrikeClient implements ClientModInitializer {
         p.setProperty("showCoordinates", Boolean.toString(showCoordinates));
         p.setProperty("autoSprint", Boolean.toString(autoSprint));
         p.setProperty("noHurtCam", Boolean.toString(noHurtCam));
+        p.setProperty("showInventoryHud", Boolean.toString(showInventoryHud));
+        p.setProperty("sprintCam", Boolean.toString(sprintCam));
+        p.setProperty("inventoryX", Integer.toString(inventoryX)); p.setProperty("inventoryY", Integer.toString(inventoryY));
         p.setProperty("fpsX", Integer.toString(fpsX)); p.setProperty("fpsY", Integer.toString(fpsY));
         p.setProperty("cpsX", Integer.toString(cpsX)); p.setProperty("cpsY", Integer.toString(cpsY));
         p.setProperty("armorX", Integer.toString(armorX)); p.setProperty("armorY", Integer.toString(armorY));
@@ -262,6 +306,9 @@ public class Su35StrikeClient implements ClientModInitializer {
             showCoordinates = Boolean.parseBoolean(p.getProperty("showCoordinates", "false"));
             autoSprint = Boolean.parseBoolean(p.getProperty("autoSprint", "true"));
             noHurtCam = Boolean.parseBoolean(p.getProperty("noHurtCam", "false"));
+            showInventoryHud = Boolean.parseBoolean(p.getProperty("showInventoryHud", "true"));
+            sprintCam = Boolean.parseBoolean(p.getProperty("sprintCam", "true"));
+            inventoryX = integer(p, "inventoryX", 8); inventoryY = integer(p, "inventoryY", 205);
             fpsX = integer(p, "fpsX", 8); fpsY = integer(p, "fpsY", 8);
             cpsX = integer(p, "cpsX", 8); cpsY = integer(p, "cpsY", 31);
             armorX = integer(p, "armorX", 8); armorY = integer(p, "armorY", 54);
@@ -294,6 +341,14 @@ public class Su35StrikeClient implements ClientModInitializer {
                     toggleText("Auto Sprint", autoSprint), b -> {
                         autoSprint = !autoSprint; b.setMessage(toggleText("Auto Sprint", autoSprint)); saveConfig();
                     }).bounds(left, y, 140, 22).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    toggleText("Sprint Cam", sprintCam), b -> {
+                        setSprintCam(!sprintCam); b.setMessage(toggleText("Sprint Cam", sprintCam));
+                    }).bounds(right, y + 112, 140, 22).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    toggleText("PvP Inventory HUD", showInventoryHud), b -> {
+                        showInventoryHud = !showInventoryHud; b.setMessage(toggleText("PvP Inventory HUD", showInventoryHud)); saveConfig();
+                    }).bounds(left, y + 112, 140, 22).build());
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
                     toggleText("No Hurt Cam", noHurtCam), b -> {
                         setNoHurtCam(!noHurtCam); b.setMessage(toggleText("No Hurt Cam", noHurtCam));
@@ -360,6 +415,7 @@ public class Su35StrikeClient implements ClientModInitializer {
             drawEditBox(graphics, "ARMOR", armorX, armorY, 126, 38, showArmor);
             drawEditBox(graphics, "KEYS", keysX, keysY, 101, 69, showKeystrokes);
             drawEditBox(graphics, "XYZ", coordsX, coordsY, 178, 20, showCoordinates);
+            drawEditBox(graphics, "PVP", inventoryX, inventoryY, 230, 20, showInventoryHud);
             graphics.drawCenteredString(font, Component.literal("SU35 HUD EDITOR  •  Перетаскивай элементы мышью"),
                     width / 2, 12, 0xFFF0C28F);
             graphics.drawCenteredString(font, Component.literal("ESC — сохранить и выйти"),
@@ -422,6 +478,7 @@ public class Su35StrikeClient implements ClientModInitializer {
             if (showArmor && inside(x, y, armorX, armorY, 126, 38)) return "armor";
             if (showKeystrokes && inside(x, y, keysX, keysY, 101, 69)) return "keys";
             if (showCoordinates && inside(x, y, coordsX, coordsY, 178, 20)) return "coords";
+            if (showInventoryHud && inside(x, y, inventoryX, inventoryY, 230, 20)) return "inventory";
             return null;
         }
 
@@ -435,6 +492,7 @@ public class Su35StrikeClient implements ClientModInitializer {
                 case "cps" -> new int[]{cpsX, cpsY};
                 case "armor" -> new int[]{armorX, armorY};
                 case "keys" -> new int[]{keysX, keysY};
+                case "inventory" -> new int[]{inventoryX, inventoryY};
                 default -> new int[]{coordsX, coordsY};
             };
         }
@@ -446,6 +504,7 @@ public class Su35StrikeClient implements ClientModInitializer {
                 case "armor" -> { armorX = x; armorY = y; }
                 case "keys" -> { keysX = x; keysY = y; }
                 case "coords" -> { coordsX = x; coordsY = y; }
+                case "inventory" -> { inventoryX = x; inventoryY = y; }
             }
         }
 
