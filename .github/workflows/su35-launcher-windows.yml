@@ -79,10 +79,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run dist:win -- --publish always
-      - name: Upload installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: SU35-CLIENT-Windows-Setup
-          path: launcher/dist/*.exe
-          if-no-files-found: error
-          retention-days: 14
+      - name: Generate installer checksum and publish it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = node -p "require('./launcher/package.json').version"
+          $installer = Get-ChildItem "launcher/dist/*.exe" | Select-Object -First 1
+          if (-not $installer) { throw "Windows installer was not produced." }
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($installer.Name)" | Set-Content -Encoding ascii "$($installer.FullName).sha256"
+          gh release upload "v$version" "$($installer.FullName).sha256" --clobber
