@@ -148,3 +148,10 @@ button:disabled{opacity:.55;cursor:wait;transform:none!important;filter:none!imp
 .asset-tab:hover{background:rgba(255,255,255,.045);color:#e9edf0;transform:translateY(-1px)}
 .asset-tab.active{background:rgba(217,163,107,.12);border-color:rgba(217,163,107,.24);color:#f0c49a}
 .asset-switcher-bottom{justify-content:center;margin-top:8px}
+
+/* SU35 CLIENT 0.3.0 — Modrinth project artwork */
+.discover-art{width:58px;height:58px;position:relative;display:grid;place-items:center;flex:none;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,rgba(217,163,107,.22),rgba(29,37,42,.95));border:1px solid rgba(217,163,107,.13);color:var(--accent2);font-weight:900;letter-spacing:.5px}
+.discover-art>span{position:absolute;font-size:15px;opacity:.85;pointer-events:none}
+.discover-art .discover-icon{position:relative;z-index:1;width:100%;height:100%;border-radius:inherit;object-fit:cover;background:transparent}
+.discover-art.no-image{background:linear-gradient(145deg,rgba(217,163,107,.22),rgba(29,37,42,.95))}
+.discover-card{gap:15px}
