@@ -3,10 +3,8 @@
   "id": "su35client",
   "version": "${version}",
   "name": "SU35CLIENT",
-  "description": "Official SU35CLIENT Fabric companion mod for YouLauncher Default pack.",
-  "authors": [
-    "smerk3r"
-  ],
+  "description": "Official SU35CLIENT Fabric companion mod for Minecraft 26.4.",
+  "authors": ["smerk3r"],
   "contact": {
     "homepage": "https://github.com/smerk3r/su-35",
     "sources": "https://github.com/smerk3r/su-35"
@@ -14,17 +12,13 @@
   "license": "CC0-1.0",
   "environment": "*",
   "entrypoints": {
-    "main": [
-      "setup.bat.Su35Strike"
-    ],
-    "client": [
-      "setup.bat.client.Su35StrikeClient"
-    ]
+    "main": ["setup.bat.Su35Strike"],
+    "client": ["setup.bat.client.Su35StrikeClient"]
   },
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": "~1.21.11",
-    "java": ">=21",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
     "fabric-api": "*"
   }
 }
