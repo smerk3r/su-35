@@ -380,10 +380,10 @@ public class Su35StrikeClient implements ClientModInitializer {
                     }).bounds(right, y + 84, 140, 22).build());
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
                     Component.literal("✥  Редактор HUD"), b -> Minecraft.getInstance().setScreen(new HudEditorScreen()))
-                    .bounds(left, y + 116, 290, 24).build());
+                    .bounds(left, y + 144, 290, 24).build());
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
                     Component.literal("Закрыть"), b -> onClose())
-                    .bounds(center - 60, y + 148, 120, 22).build());
+                    .bounds(center - 60, y + 176, 120, 22).build());
         }
 
         @Override
@@ -391,8 +391,8 @@ public class Su35StrikeClient implements ClientModInitializer {
             renderBackground(graphics, mouseX, mouseY, partialTick);
             graphics.fill(0, 0, width, height, 0xB9080A0D);
             int center = width / 2;
-            graphics.fill(center - 160, height / 2 - 108, center + 160, height / 2 + 184, 0xF011151A);
-            graphics.renderOutline(center - 160, height / 2 - 108, 320, 292, 0xFFD9A36B);
+            graphics.fill(center - 160, height / 2 - 108, center + 160, height / 2 + 212, 0xF011151A);
+            graphics.renderOutline(center - 160, height / 2 - 108, 320, 320, 0xFFD9A36B);
             graphics.drawCenteredString(font, Component.literal("SU35 CLIENT"), center, height / 2 - 91, 0xFFF0C28F);
             graphics.drawCenteredString(font, Component.literal("Right Shift  •  Client settings"), center, height / 2 - 76, 0xFFB8C0C8);
             super.render(graphics, mouseX, mouseY, partialTick);
