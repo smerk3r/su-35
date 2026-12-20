@@ -266,7 +266,7 @@ function renderSettingsContent() {
     body += settingRow('Моды текущей сборки', 'Сюда помещай файлы .jar для выбранного профиля.', `<button class="outline-btn interactive" data-action="open-current-mods-folder">Открыть папку модов</button>`);
     body += settingRow('Количество сборок', 'Создавай независимые профили для разных конфигураций.', `<span class="build-tag">${appState.builds.length}</span>`);
   } else if (settingsCategory === 'Обновления') {
-    body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v0.3.0</span>`);
+    body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v${escapeHtml(appState.appVersion || '—')}</span>`);
     body += settingRow('Автоматически проверять релизы', 'Если включено, SU35 проверит GitHub Releases при запуске и сообщит, когда выйдет новая версия. Скачивание начнётся только после твоего подтверждения.', switchHtml('autoUpdates', Boolean(s.autoUpdates), 'Автообновление'));
     const updateLabel = updateState.status === 'available' ? 'Найден релиз v' + updateState.version : updateState.status === 'downloading' ? 'Загрузка ' + updateState.percent + '%' : updateState.status === 'downloaded' ? 'Готово к установке' : updateState.status === 'current' ? 'Установлена последняя версия' : updateState.status === 'checking' ? 'Проверка...' : 'Проверить сейчас';
     body += settingRow('Проверка обновлений', 'Проверяются опубликованные стабильные релизы SU35 CLIENT, а не каждый коммит разработчика.', `<button class="outline-btn interactive" data-action="check-updates">${escapeHtml(updateLabel)}</button>`);
