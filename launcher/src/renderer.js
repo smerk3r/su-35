@@ -6,6 +6,7 @@ let appState = null;
 let activeScreen = 'home';
 let settingsCategory = 'Общие';
 let playBusy = false;
+let gameState = { status: 'idle' };
 let modrinthResults = [];
 let workspaceType = 'mod';
 let startupEntries = [];
@@ -150,11 +151,14 @@ function infoTile(label, value, foot) {
 
 function renderHome() {
   const build = activeBuild();
+  const gameActive = gameState.status === 'starting' || gameState.status === 'running';
+  const playLabel = gameState.status === 'running' ? 'ВЫ УЖЕ В ИГРЕ' : gameState.status === 'starting' ? 'ЗАПУСК...' : 'PLAY';
+  const playStatus = gameState.status === 'running' ? 'Minecraft уже запущен · второй запуск заблокирован' : gameState.status === 'starting' ? 'Minecraft загружается...' : `Готов к запуску · ${build.version} · ${build.loader}`;
   const mods = appState.mods || [];
   const enabledMods = mods.filter(mod => mod.enabled).length;
   return `<div class="home-layout">
     <div class="home-top"><div><div class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</div><h1 class="page-title">С возвращением, ${escapeHtml(appState.profile.nickname)}.</h1></div><div class="build-tag">АКТИВНАЯ СБОРКА · ${escapeHtml(build.name)}</div></div>
-    <section class="hero-card"><div class="hero-content"><div class="hero-kicker">YOUR GAME. YOUR RULES.</div><div class="hero-title">СУ<span>–</span>35</div><div class="hero-sub">MINECRAFT CLIENT</div><button class="play-btn interactive" data-action="play"><span class="play-triangle">▶</span><span id="play-label">PLAY</span></button><div class="play-status" id="play-status">Готов к запуску · ${escapeHtml(build.version)} · ${escapeHtml(build.loader)}</div><div class="hero-foot"><span><i class="status-dot"></i><b>КЛИЕНТ ГОТОВ</b></span><span>ВЕРСИЯ <b>${escapeHtml(build.version)}</b></span><span>ЗАГРУЗЧИК <b>${escapeHtml(build.loader)}</b></span></div></div></section>
+    <section class="hero-card"><div class="hero-content"><div class="hero-kicker">YOUR GAME. YOUR RULES.</div><div class="hero-title">СУ<span>–</span>35</div><div class="hero-sub">MINECRAFT CLIENT</div><button class="play-btn interactive" data-action="play" ${gameActive ? 'disabled' : ''}><span class="play-triangle">▶</span><span id="play-label">${playLabel}</span></button><div class="play-status" id="play-status">${escapeHtml(playStatus)}</div><div class="hero-foot"><span><i class="status-dot"></i><b>КЛИЕНТ ГОТОВ</b></span><span>ВЕРСИЯ <b>${escapeHtml(build.version)}</b></span><span>ЗАГРУЗЧИК <b>${escapeHtml(build.loader)}</b></span></div></div></section>
     <div class="home-info-grid">${infoTile('ВЫБРАННАЯ СБОРКА', build.name, `${escapeHtml(build.version)} · ${escapeHtml(build.loader)}`)}${infoTile('УСТАНОВЛЕННЫЕ МОДЫ', `${mods.length}`, `${enabledMods} активно`)}${infoTile('АККАУНТ', appState.profile.accountType, 'Авторизация через официальный лаунчер')}</div>
   </div>`;
 }
@@ -211,7 +215,7 @@ function renderMods() {
     </div>`;
   }).join('') : `<div class="panel empty-state"><h3>Пока ничего не установлено</h3><p>${isMod ? 'Найди мод в каталоге Modrinth ниже.' : type === 'shader' ? 'Найди шейдер в каталоге ниже — он попадёт в shaderpacks.' : 'Найди ресурс-пак в каталоге ниже — он попадёт в resourcepacks.'}</p><button class="outline-btn interactive" data-action="open-assets-folder" data-type="${type}">Открыть папку</button></div>`;
   const hits = modrinthResults.length ? modrinthResults.map(project => `<article class="panel discover-card">
-    <img class="discover-icon" src="${escapeHtml(project.icon || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+    <div class="discover-art">${project.icon ? `<img class="discover-icon" src="${escapeHtml(project.icon)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.classList.add('no-image')">` : ''}<span>${escapeHtml(String(project.title || 'MC').slice(0,2).toUpperCase())}</span></div>
     <div class="discover-copy"><b>${escapeHtml(project.title)}</b><p>${escapeHtml(project.description || 'Modrinth project')}</p><small>${Number(project.downloads).toLocaleString('ru-RU')} загрузок · ${escapeHtml(project.author)}</small></div>
     <button class="primary-btn interactive" data-action="install-modrinth" data-project-id="${escapeHtml(project.id)}" data-type="${type}">Установить</button>
   </article>`).join('') : `<div class="panel empty-state discover-empty"><h3>Каталог Modrinth — ${title.toLowerCase()}</h3><p>Показываем проекты для Minecraft ${escapeHtml(build.version)}${isMod ? ' и загрузчика ' + escapeHtml(build.loader) : ''}.</p></div>`;
@@ -262,7 +266,7 @@ function renderSettingsContent() {
     body += settingRow('Моды текущей сборки', 'Сюда помещай файлы .jar для выбранного профиля.', `<button class="outline-btn interactive" data-action="open-current-mods-folder">Открыть папку модов</button>`);
     body += settingRow('Количество сборок', 'Создавай независимые профили для разных конфигураций.', `<span class="build-tag">${appState.builds.length}</span>`);
   } else if (settingsCategory === 'Обновления') {
-    body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v0.2.8</span>`);
+    body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v0.3.0</span>`);
     body += settingRow('Автоматически проверять релизы', 'Если включено, SU35 проверит GitHub Releases при запуске и сообщит, когда выйдет новая версия. Скачивание начнётся только после твоего подтверждения.', switchHtml('autoUpdates', Boolean(s.autoUpdates), 'Автообновление'));
     const updateLabel = updateState.status === 'available' ? 'Найден релиз v' + updateState.version : updateState.status === 'downloading' ? 'Загрузка ' + updateState.percent + '%' : updateState.status === 'downloaded' ? 'Готово к установке' : updateState.status === 'current' ? 'Установлена последняя версия' : updateState.status === 'checking' ? 'Проверка...' : 'Проверить сейчас';
     body += settingRow('Проверка обновлений', 'Проверяются опубликованные стабильные релизы SU35 CLIENT, а не каждый коммит разработчика.', `<button class="outline-btn interactive" data-action="check-updates">${escapeHtml(updateLabel)}</button>`);
@@ -397,26 +401,35 @@ async function refreshState() {
   renderScreen();
 }
 
-async function doPlay() {
-  if (playBusy) return;
-  playBusy = true;
+function updatePlayControls() {
+  const button = root.querySelector('[data-action="play"]');
   const label = $('#play-label');
   const status = $('#play-status');
-  const button = root.querySelector('[data-action="play"]');
-  if (button) button.disabled = true;
+  const active = gameState.status === 'starting' || gameState.status === 'running';
+  if (button) button.disabled = active || playBusy;
+  if (label) label.textContent = gameState.status === 'running' ? 'ВЫ УЖЕ В ИГРЕ' : gameState.status === 'starting' ? 'ЗАПУСК...' : 'PLAY';
+  if (status) status.textContent = gameState.status === 'running'
+    ? 'Minecraft уже запущен · второй запуск заблокирован'
+    : gameState.status === 'starting' ? 'Minecraft загружается...' : 'Готов к запуску';
+}
+
+async function doPlay() {
+  if (playBusy || gameState.status === 'starting' || gameState.status === 'running') return;
+  playBusy = true;
+  gameState = { status: 'starting' };
+  updatePlayControls();
+  const status = $('#play-status');
   try {
     if (status) status.textContent = 'Проверка Java и подготовка файлов игры...';
-    if (label) label.textContent = 'ЗАПУСК';
     const result = await callApi('launchBuild', activeBuild().id);
-    if (status) status.textContent = result.message;
     toast(result.message);
   } catch (error) {
+    gameState = { status: 'idle' };
     if (status) status.textContent = error.message;
     toast(error.message, 'error');
   } finally {
-    if (label) label.textContent = 'PLAY';
-    if (button) button.disabled = false;
     playBusy = false;
+    updatePlayControls();
   }
 }
 
@@ -668,6 +681,15 @@ document.addEventListener('keydown', async event => {
 (async function init() {
   try {
     await refreshState();
+    if (window.su35.onGameState) window.su35.onGameState(payload => {
+      gameState = payload || { status: 'idle' };
+      updatePlayControls();
+      if (payload?.status === 'stopped') {
+        const messages = ['С возвращением! Мир Minecraft подождёт до следующего раза 😁', 'Приключение завершено! Хорошая игра.', 'Minecraft закрыт. Готов к новой игре?'];
+        toast(messages[Math.floor(Math.random() * messages.length)]);
+      }
+      if (payload?.status === 'idle' && payload.message) toast(payload.message, 'error');
+    });
     if (window.su35.onModsChanged) window.su35.onModsChanged(payload => {
       if (!payload || payload.buildId !== appState?.selectedBuildId) return;
       appState.mods = Array.isArray(payload.mods) ? payload.mods : [];
