@@ -15,6 +15,11 @@ contextBridge.exposeInMainWorld('su35', {
   deleteBuild: id => invoke('build:delete', id),
   updateBuild: payload => invoke('build:update', payload),
   listMods: id => invoke('mods:list', id),
+  onModsChanged: callback => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('mods:changed', listener);
+    return () => ipcRenderer.removeListener('mods:changed', listener);
+  },
   toggleMod: payload => invoke('mods:toggle', payload),
   openModsFolder: id => invoke('mods:open-folder', id),
   chooseGameDirectory: () => invoke('game:choose-directory'),
