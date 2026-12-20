@@ -42,7 +42,7 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = Integer.parseInt(project.findProperty("java_version") ?: "21")
 }
 
 java {
@@ -51,8 +51,8 @@ java {
 	// If you remove this line, sources will not be generated.
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "21")
+	targetCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "21")
 }
 
 jar {
@@ -83,5 +83,5 @@ publishing {
 
 
 base {
-	archivesName = 'SU35CLIENT'
+	archivesName = "SU35CLIENT-${project.minecraft_version}-Fabric"
 }
