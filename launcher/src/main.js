@@ -251,6 +251,7 @@ handle('state:get', () => {
   const currentBuild = instancePath(state.selectedBuildId);
   return {
     ...state,
+    appVersion: app.getVersion(),
     settings: { ...state.settings, startWithWindows: Boolean(app.getLoginItemSettings().openAtLogin) },
     ownAutostart: Boolean(app.getLoginItemSettings().openAtLogin),
     mods: listModsFor(state.selectedBuildId),
