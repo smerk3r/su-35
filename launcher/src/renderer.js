@@ -101,6 +101,8 @@ async function loadLanguagePack(code) {
 function updateShell() {
   const nickname = appState?.profile?.nickname || 'Player';
   $('#top-profile-name').textContent = nickname;
+  const versionBadge = $('#sidebar-app-version');
+  if (versionBadge) versionBadge.textContent = `v${appState?.appVersion || '—'}`;
   $('#avatar-mini').textContent = nickname.slice(0, 1).toUpperCase();
   $('#topbar-section').textContent = screenNames[activeScreen] || 'Главная';
   $('#status-build').textContent = `Сборка: ${activeBuild()?.name || '—'}`;
