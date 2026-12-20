@@ -155,3 +155,34 @@ button:disabled{opacity:.55;cursor:wait;transform:none!important;filter:none!imp
 .discover-art .discover-icon{position:relative;z-index:1;width:100%;height:100%;border-radius:inherit;object-fit:cover;background:transparent}
 .discover-art.no-image{background:linear-gradient(145deg,rgba(217,163,107,.22),rgba(29,37,42,.95))}
 .discover-card{gap:15px}
+
+
+/* SU35 CLIENT — in-app trash animation. The decorative pointer never controls the OS cursor. */
+.trash-backdrop{z-index:10000}
+.trash-dialog{position:relative;width:min(460px,calc(100vw - 34px));padding:27px;border:1px solid rgba(217,163,107,.25);border-radius:22px;background:linear-gradient(145deg,#20252b,#14181d);box-shadow:0 28px 90px rgba(0,0,0,.62);color:#f3f5f8;overflow:hidden;text-align:center;animation:trashDialogIn .28s cubic-bezier(.2,.8,.2,1) both}
+.trash-eyebrow{font-size:9px;font-weight:800;letter-spacing:2px;color:#d9a36b}
+.trash-dialog h3{margin:9px 0 5px;font-size:20px}
+.trash-subtitle{margin:0;color:#9da6b0;font-size:12px;overflow-wrap:anywhere}
+.trash-stage{height:170px;position:relative;margin:17px 0 12px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:radial-gradient(ellipse at 50% 100%,rgba(217,163,107,.1),transparent 65%),rgba(255,255,255,.018);overflow:hidden}
+.trash-file{position:absolute;left:11%;top:48px;display:flex;align-items:center;gap:8px;max-width:48%;padding:10px 12px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:#282e35;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:10px;animation:trashFileFly 1.45s cubic-bezier(.55,.05,.8,.4) forwards}
+.trash-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:115px}
+.trash-file-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:9px;background:rgba(217,163,107,.16);color:#e7b783;font-size:9px;font-weight:900}
+.trash-bin{position:absolute;right:13%;top:38px;width:75px;height:95px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;color:#d9a36b}
+.trash-bin-lid{position:absolute;top:8px;width:65px;height:9px;border-radius:5px;background:#d9a36b;transform-origin:90% 100%;animation:trashLidOpen .55s .85s ease-out forwards}
+.trash-bin-body{display:grid;place-items:center;width:55px;height:67px;border:3px solid #d9a36b;border-top:0;border-radius:5px 5px 12px 12px;font-size:36px;font-weight:300;background:rgba(217,163,107,.08)}
+.trash-bin small{margin-top:5px;font-size:8px;letter-spacing:1.5px;color:#aab1b9}
+.trash-fake-cursor{position:absolute;z-index:3;left:29%;top:56px;width:23px;height:29px;animation:trashCursorMove 1.45s cubic-bezier(.45,.05,.35,1) forwards;pointer-events:none}
+.trash-fake-cursor svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))}
+.trash-progress{height:4px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
+.trash-progress span{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#c58b54,#f0c49a);animation:trashProgress 1.5s ease-in-out forwards}
+.trash-status{margin-top:12px;color:#b9c0c8;font-size:11px}
+.is-complete{padding:34px 25px;animation:trashComplete .25s ease-out both}
+.trash-result-icon{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 13px;border-radius:50%;background:rgba(91,190,132,.13);color:#75d39b;font-size:28px;font-weight:800}
+.trash-result-icon.is-error{background:rgba(225,91,91,.13);color:#ff8585}
+@keyframes trashDialogIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes trashCursorMove{0%{left:29%;top:56px;transform:rotate(-8deg)}22%{left:31%;top:61px;transform:rotate(0)}70%{left:72%;top:62px;transform:rotate(0)}82%{left:75%;top:68px;transform:rotate(-4deg) scale(.94)}100%{left:75%;top:68px;transform:rotate(-4deg) scale(.94);opacity:0}}
+@keyframes trashFileFly{0%,20%{left:11%;top:48px;opacity:1;transform:scale(1)}68%{left:62%;top:58px;opacity:1;transform:scale(.88)}88%,100%{left:75%;top:75px;opacity:0;transform:scale(.2)}}
+@keyframes trashLidOpen{to{transform:rotate(-32deg) translateY(-4px)}}
+@keyframes trashProgress{to{width:100%}}
+@keyframes trashComplete{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.trash-dialog,.trash-file,.trash-fake-cursor,.trash-bin-lid,.trash-progress span{animation-duration:.01ms!important;animation-iteration-count:1!important}}
