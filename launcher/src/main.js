@@ -145,6 +145,30 @@ function listModsFor(id) {
 }
 
 
+
+
+// Keep the selected build's mod list synchronized with changes made in File Explorer.
+let selectedModsWatcher = null;
+let selectedModsRefreshTimer = null;
+function watchSelectedMods(buildId) {
+  if (selectedModsWatcher) { selectedModsWatcher.close(); selectedModsWatcher = null; }
+  if (selectedModsRefreshTimer) clearTimeout(selectedModsRefreshTimer);
+  const directory = path.join(instancePath(buildId), 'mods');
+  fs.mkdirSync(directory, { recursive: true });
+  try {
+    selectedModsWatcher = fs.watch(directory, { persistent: false }, () => {
+      if (selectedModsRefreshTimer) clearTimeout(selectedModsRefreshTimer);
+      selectedModsRefreshTimer = setTimeout(() => {
+        selectedModsRefreshTimer = null;
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        try { mainWindow.webContents.send('mods:changed', { buildId, mods: listModsFor(buildId) }); }
+        catch { /* the window may be closing */ }
+      }, 650);
+    });
+    selectedModsWatcher.on('error', () => { selectedModsWatcher?.close(); selectedModsWatcher = null; });
+  } catch { /* the next build selection can retry the watcher */ }
+}
+
 function createCompanionWindow() {
   if (companionWindow && !companionWindow.isDestroyed()) {
     companionWindow.show(); companionWindow.focus(); return companionWindow;
@@ -182,6 +206,7 @@ function createWindow() {
 app.whenReady().then(() => {
   readState();
   createWindow();
+  watchSelectedMods(readState().selectedBuildId);
   if (app.isPackaged && autoUpdater) {
     setTimeout(() => {
       if (readState().settings.autoUpdates) autoUpdater.checkForUpdates().catch(error => sendUpdateState({ status: 'error', message: error.message }));
@@ -251,6 +276,7 @@ handle('build:select', (id) => {
   if (!state.builds.some(b => b.id === id)) throw new Error('Сборка не найдена.');
   state.selectedBuildId = id;
   writeState(state);
+  watchSelectedMods(id);
   return { build: selectedBuild(state), mods: listModsFor(id) };
 });
 
@@ -270,6 +296,7 @@ handle('build:create', async (name) => {
   state.builds.push(build);
   state.selectedBuildId = id;
   writeState(state);
+  watchSelectedMods(id);
   return build;
 });
 
@@ -282,6 +309,7 @@ handle('build:duplicate', (id) => {
   state.builds.push(copy);
   state.selectedBuildId = copy.id;
   writeState(state);
+  watchSelectedMods(copy.id);
   return copy;
 });
 
@@ -304,6 +332,7 @@ handle('build:delete', (id) => {
   state.builds = state.builds.filter(b => b.id !== id);
   if (state.selectedBuildId === id) state.selectedBuildId = state.builds[0].id;
   writeState(state);
+  watchSelectedMods(state.selectedBuildId);
   return { builds: state.builds, selectedBuildId: state.selectedBuildId };
 });
 
