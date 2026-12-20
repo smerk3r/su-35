@@ -42,6 +42,11 @@ contextBridge.exposeInMainWorld('su35', {
   getLanguagePack: code => invoke('i18n:pack', code),
   launchOfficial: () => invoke('game:launch-official'),
   launchBuild: id => invoke('game:launch-build', id),
+  onGameState: callback => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('game:state', listener);
+    return () => ipcRenderer.removeListener('game:state', listener);
+  },
   listVersions: options => invoke('catalog:versions', options),
   searchModrinth: options => invoke('modrinth:search', options),
   installModrinth: options => invoke('modrinth:install', options),
