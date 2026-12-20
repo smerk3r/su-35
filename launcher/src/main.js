@@ -139,7 +139,7 @@ function listAssetsFor(id, kind) {
   const dir = path.join(instancePath(id), folder);
   fs.mkdirSync(dir, { recursive: true });
   return fs.readdirSync(dir, { withFileTypes: true })
-    .filter(entry => entry.isFile() && /\\.(zip|jar)$/i.test(entry.name))
+    .filter(entry => entry.isFile() && /\.(zip|jar)$/i.test(entry.name))
     .map(entry => {
       const fullPath = path.join(dir, entry.name);
       const stat = fs.statSync(fullPath);
@@ -537,7 +537,7 @@ handle('modrinth:install', async ({ projectId, buildId, type = 'mod' } = {}) => 
   const fileUrl = new URL(file.url);
   if (fileUrl.protocol !== 'https:' || !['cdn.modrinth.com', 'cdn-raw.modrinth.com'].includes(fileUrl.hostname)) throw new Error('Неожиданный адрес скачивания Modrinth.');
   const extension = projectType === 'mod' ? '.jar' : '.zip';
-  const filename = path.basename(String(file.filename || 'download' + extension)).replace(/[<>:"/\\\\|?*\\x00-\\x1F]/g, '_').trim().slice(0, 180);
+  const filename = path.basename(String(file.filename || 'download' + extension)).replace(/[<>:"/\\|?*]/g, '_').replace(/[\x00-\x1F]/g, '_').trim().slice(0, 180);
   if (!filename.toLowerCase().endsWith(extension)) throw new Error('Modrinth вернул файл неподдерживаемого формата. Ожидался ' + extension + '.');
   const folder = projectType === 'mod' ? 'mods' : assetFolder(projectType);
   const dir = path.join(instancePath(build.id), folder);
@@ -556,7 +556,7 @@ handle('modrinth:install', async ({ projectId, buildId, type = 'mod' } = {}) => 
 handle('assets:delete', ({ id, kind, storedName } = {}) => {
   const folder = assetFolder(kind);
   const dir = path.resolve(instancePath(id), folder);
-  if (typeof storedName !== 'string' || /[\\\\/]/.test(storedName)) throw new Error('Некорректное имя файла.');
+  if (typeof storedName !== 'string' || storedName.includes('/') || storedName.includes('\\')) throw new Error('Некорректное имя файла.');
   const file = path.resolve(dir, storedName);
   if (!file.startsWith(dir + path.sep) || !fs.existsSync(file)) throw new Error('Файл не найден.');
   fs.unlinkSync(file);
