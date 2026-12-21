@@ -1,7 +1,7 @@
 {
-  "name": "su35-client",
-  "version": "0.3.1",
-  "description": "SU35 CLIENT — Minecraft launcher, Modrinth manager and Companion overlay",
+  "name": "stickclient-launcher",
+  "version": "0.3.2",
+  "description": "StickClient — Minecraft launcher, Modrinth manager and Companion overlay",
   "main": "src/main.js",
   "author": "smerk3r",
   "license": "MIT",
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "ru.su35.client",
-    "productName": "SU35 CLIENT",
+    "productName": "StickClient",
     "directories": {
       "output": "dist",
       "buildResources": "assets"
@@ -31,8 +31,8 @@
       "target": [
         "nsis"
       ],
-      "icon": "assets/su35.ico",
-      "artifactName": "SU35-CLIENT-Setup-${version}.${ext}"
+      "icon": "assets/stickclient.ico",
+      "artifactName": "StickClient-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -40,7 +40,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "SU35 CLIENT",
+      "shortcutName": "StickClient",
       "deleteAppDataOnUninstall": false,
       "include": "installer.nsh",
       "runAfterFinish": true
