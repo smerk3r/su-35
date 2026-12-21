@@ -1,11 +1,11 @@
-# SU35 CLIENT
+# StickClient
 
-SU35 CLIENT is a Windows desktop Minecraft launcher and profile manager. It keeps each build's mods and configuration separate, searches Modrinth, and includes a small, safety-limited Windows app manager.
+StickClient is a Windows desktop Minecraft launcher and profile manager. It keeps each build's mods and configuration separate, searches Modrinth, and includes a small, safety-limited Windows app manager.
 
 ## Current status — v0.2.2
 
 Implemented:
-- Dark desktop interface with animated navigation and a custom SU35 icon.
+- Dark desktop interface with animated navigation and a custom StickClient icon.
 - Local Minecraft profiles and independent build folders.
 - Mojang's live version manifest for releases and snapshots; new Minecraft versions appear without a launcher code update. New build profiles default to the latest stable release.
 - Fabric and Vanilla build selection. Fabric loader metadata is installed automatically at first launch.
@@ -13,10 +13,10 @@ Implemented:
 - Modrinth search filtered by the selected Minecraft version and loader, download of compatible release files, per-build .jar enable/disable, and mod removal.
 - Separate mod and config folders for every build.
 - Windows startup manager: enable/disable/remove entries in the current user's Run registry key; the list loads automatically when System opens. Machine-wide entries are shown read-only so a per-user app does not attempt privileged system changes.
-- Optional SU35 autostart with Windows.
+- Optional StickClient autostart with Windows.
 - Windows app manager for a limited allow-list of ordinary desktop apps (common browsers, NVIDIA desktop UI, Discord, Steam, Spotify, Telegram, Teams, Zoom). It requests a normal window close and does not force-kill Windows services, driver processes, or arbitrary programs.
 - Optional graceful closing of selected supported apps before Minecraft starts.
-- Quick exit button and a confirmed "Close SU35 CLIENT" action.
+- Quick exit button and a confirmed "Close StickClient" action.
 - App settings, profiles, builds, downloads, logs, backups and mods stored outside the install directory.
 - GitHub Actions Windows installer build.
 
@@ -51,11 +51,11 @@ The NSIS installer is written to `dist/`. It installs per-user by default, offer
 ## Where files are stored
 
 **Program files:**
-- Default: `%LOCALAPPDATA%\Programs\SU35 CLIENT\`
+- Default: `%LOCALAPPDATA%\Programs\StickClient\`
 - The installer allows a different installation location.
 
 **Persistent user data (not removed by uninstall):**
-- Root: `%APPDATA%\SU35 Client\`
+- Root: `%APPDATA%\StickClient Client\`
 - Settings/profile: `settings.json`
 - Builds: `instances\<build-id>\`
 - Mods: `instances\<build-id>\mods\`
@@ -65,14 +65,14 @@ The NSIS installer is written to `dist/`. It installs per-user by default, offer
 ## System page
 
 Open **Система** in the sidebar:
-- **Автозапуск SU35** toggles the current user's startup entry.
+- **Автозапуск StickClient** toggles the current user's startup entry.
 - **Программы в автозапуске** can enable, disable or remove current-user entries. Machine-wide entries are read-only.
-- **Браузеры и приложения** lists only supported desktop programs. **Закрыть** requests a normal close; it never uses force termination. The switch chooses which programs SU35 should ask to close before starting Minecraft.
+- **Браузеры и приложения** lists only supported desktop programs. **Закрыть** requests a normal close; it never uses force termination. The switch chooses which programs StickClient should ask to close before starting Minecraft.
 - **Закрывать перед запуском Minecraft** enables or disables that optional step.
-- The top-right **×** button and the exit control on the System page close SU35 after confirmation.
+- The top-right **×** button and the exit control on the System page close StickClient after confirmation.
 
-Closing an app may display that app's own save/confirmation prompt. SU35 does not bypass those prompts.
+Closing an app may display that app's own save/confirmation prompt. StickClient does not bypass those prompts.
 
 ## GitHub Actions
 
-Pushing changes under `launcher/` to `main` triggers **Build SU35 CLIENT (Windows)**. The workflow validates JavaScript syntax, builds the installer, and uploads the EXE as a workflow artifact.
+Pushing changes under `launcher/` to `main` triggers **Build StickClient (Windows)**. The workflow validates JavaScript syntax, builds the installer, and uploads the EXE as a workflow artifact.
