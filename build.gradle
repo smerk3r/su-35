@@ -9,7 +9,7 @@ repositories {
 loom {
 	splitEnvironmentSourceSets()
 	mods {
-		"su35strike" {
+		"stickclient" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
@@ -62,5 +62,5 @@ publishing {
 }
 
 base {
-	archivesName = "SU35CLIENT-${project.minecraft_version}-Fabric"
+	archivesName = "StickClient-${project.minecraft_version}-Fabric"
 }
