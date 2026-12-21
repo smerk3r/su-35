@@ -27,7 +27,7 @@
     "Локальный предпросмотр": "Yerel önizleme",
     "ТВОЙ СКИН": "KOSTÜMÜN",
     "Скин ещё не выбран": "Henüz kostüm seçilmedi",
-    "Добавь PNG-файл, чтобы сохранить его в профиле SU35.": "SU35 profiline kaydetmek için PNG dosyası ekle.",
+    "Добавь PNG-файл, чтобы сохранить его в профиле StickClient.": "StickClient profiline kaydetmek için PNG dosyası ekle.",
     "Загрузить свой скин": "Kendi kostümünü yükle",
     "Убрать": "Kaldır",
     "Каталог и аккаунт TLauncher": "TLauncher kataloğu ve hesabı",
@@ -48,8 +48,8 @@
     "Найти": "Ara",
     "Открыть каталог ↗": "Kataloğu aç ↗",
     "Твоя коллекция": "Koleksiyonun",
-    "Храни свои скины в SU35, выбирай любимый и открывай каталоги сообщества.": "Kostümlerini SU35'te sakla, favorini seç ve topluluk kataloglarına göz at.",
-    "Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. SU35 пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.": "TL kostümü için TLauncher girişi ve TL işaretli oyun sürümü gerekir. SU35 şu anda yerel giriş kullanır.",
+    "Храни свои скины в StickClient, выбирай любимый и открывай каталоги сообщества.": "Kostümlerini StickClient'te sakla, favorini seç ve topluluk kataloglarına göz at.",
+    "Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. StickClient пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.": "TL kostümü için TLauncher girişi ve TL işaretli oyun sürümü gerekir. StickClient şu anda yerel giriş kullanır.",
     "Встроенный плеер воспроизводит добавленные тобой аудиофайлы. Музыка из онлайн-сервисов открывается на их официальных страницах.": "Yerleşik oynatıcı eklediğin ses dosyalarını çalar. Çevrimiçi müzik servislerin resmî sayfalarında açılır.",
     "Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.": "Oyun için sakin bir arka plan, kendi müzik kitaplığın ve hızlı çevrimiçi arama.",
     "Мои скины": "Kostümlerim",
@@ -58,6 +58,6 @@
     "Выбрать": "Seç",
     "Запустить TLauncher": "TLauncher'ı başlat",
     "Твоя личная коллекция скинов, сохранённая на компьютере.": "Bu bilgisayara kaydedilen kişisel kostüm koleksiyonun.",
-    "PNG-файлы хранятся локально и доступны после перезапуска SU35.": "PNG dosyaları yerel olarak saklanır ve SU35 yeniden başlatıldığında kullanılabilir."
+    "PNG-файлы хранятся локально и доступны после перезапуска StickClient.": "PNG dosyaları yerel olarak saklanır ve StickClient yeniden başlatıldığında kullanılabilir."
   }
 }
