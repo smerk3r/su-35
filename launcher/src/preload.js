@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('su35', {
   renameBuild: payload => invoke('build:rename', payload),
   deleteBuild: id => invoke('build:delete', id),
   updateBuild: payload => invoke('build:update', payload),
+  setBuildAvatarPreset: payload => invoke('build:avatar-preset', payload),
+  chooseBuildAvatar: id => invoke('build:avatar-file', id),
   listMods: id => invoke('mods:list', id),
   onModsChanged: callback => {
     const listener = (_event, payload) => callback(payload);
