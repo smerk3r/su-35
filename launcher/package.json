@@ -1,7 +1,7 @@
 {
-  "name": "stickclient-launcher",
-  "version": "0.3.2",
-  "description": "StickClient — Minecraft launcher, Modrinth manager and Companion overlay",
+  "name": "sticklauncher",
+  "version": "0.3.3",
+  "description": "StickLauncher — Minecraft launcher and mod manager",
   "main": "src/main.js",
   "author": "smerk3r",
   "license": "MIT",
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "ru.su35.client",
-    "productName": "StickClient",
+    "productName": "StickLauncher",
     "directories": {
       "output": "dist",
       "buildResources": "assets"
@@ -28,11 +28,9 @@
       "package.json"
     ],
     "win": {
-      "target": [
-        "nsis"
-      ],
+      "target": ["nsis"],
       "icon": "assets/stickclient.ico",
-      "artifactName": "StickClient-Setup-${version}.${ext}"
+      "artifactName": "StickLauncher-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -40,7 +38,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "StickClient",
+      "shortcutName": "StickLauncher",
       "deleteAppDataOnUninstall": false,
       "include": "installer.nsh",
       "runAfterFinish": true
