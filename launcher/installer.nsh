@@ -1,13 +1,13 @@
 !macro customInstall
-  ; Ensure the desktop icon is present after Setup finishes.
-  CreateShortcut "$DESKTOP\StickClient.lnk" "$INSTDIR\StickClient.exe" "" "$INSTDIR\StickClient.exe" 0
-  CreateDirectory "$SMPROGRAMS\StickClient"
-  CreateShortcut "$SMPROGRAMS\StickClient\StickClient.lnk" "$INSTDIR\StickClient.exe" "" "$INSTDIR\StickClient.exe" 0
+  ; StickLauncher shortcuts. Keep existing per-user data intact.
+  CreateShortcut "$DESKTOP\StickLauncher.lnk" "$INSTDIR\StickLauncher.exe" "" "$INSTDIR\StickLauncher.exe" 0
+  CreateDirectory "$SMPROGRAMS\StickLauncher"
+  CreateShortcut "$SMPROGRAMS\StickLauncher\StickLauncher.lnk" "$INSTDIR\StickLauncher.exe" "" "$INSTDIR\StickLauncher.exe" 0
 !macroend
 
 !macro customUnInstall
-  ; Remove shortcuts, but never remove the user's AppData data folder.
-  Delete "$DESKTOP\StickClient.lnk"
-  Delete "$SMPROGRAMS\StickClient\StickClient.lnk"
-  RMDir "$SMPROGRAMS\StickClient"
+  Delete "$DESKTOP\StickLauncher.lnk"
+  Delete "$SMPROGRAMS\StickLauncher\StickLauncher.lnk"
+  RMDir "$SMPROGRAMS\StickLauncher"
+  ; User data is deliberately preserved.
 !macroend
