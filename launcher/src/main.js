@@ -4,11 +4,11 @@ const path = require('node:path');
 
 let mainWindow;
 let companionWindow;
-const PRODUCT_DIR = 'StickClient Client';
+const PRODUCT_DIR = 'SU35 Client';
 const LEGACY_USER_DATA = app.getPath('userData');
 const PRODUCT_DATA_ROOT = path.join(app.getPath('appData'), PRODUCT_DIR);
 
-// Keep the legacy StickClient data folder so existing builds, mods and settings remain available after the StickClient rename.
+// Keep the legacy SU35 data folder so existing builds, mods and settings remain available after the StickClient rename.
 app.setPath('userData', PRODUCT_DATA_ROOT);
 
 function paths() {
@@ -90,7 +90,7 @@ function readState() {
     const legacyCandidates = [
       p.legacyConfig,
       path.join(app.getPath('appData'), 'su35-client', 'settings.json'),
-      path.join(app.getPath('appData'), 'StickClient', 'settings.json')
+      path.join(app.getPath('appData'), 'SU35 CLIENT', 'settings.json')
     ].filter(Boolean);
     const legacyConfig = legacyCandidates.find(candidate =>
       path.resolve(candidate).toLowerCase() !== path.resolve(p.config).toLowerCase()
