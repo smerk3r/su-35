@@ -1,66 +1,49 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
-	id 'maven-publish'
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    id 'maven-publish'
 }
 
 repositories {
 }
 
 loom {
-	splitEnvironmentSourceSets()
-	mods {
-		"stickclient" {
-			sourceSet sourceSets.main
-			sourceSet sourceSets.client
-		}
-	}
+    splitEnvironmentSourceSets()
+    mods {
+        "stickmanclient" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 def modVersion = project.version
 def minecraftVersion = project.minecraft_version
 
 processResources {
-	inputs.property "version", modVersion
-	inputs.property "minecraft_version", minecraftVersion
-	filesMatching("fabric.mod.json") {
-		expand "version": modVersion, "minecraft_version": minecraftVersion
-	}
+    inputs.property "version", modVersion
+    inputs.property "minecraft_version", minecraftVersion
+    filesMatching("fabric.mod.json") {
+        expand "version": modVersion, "minecraft_version": minecraftVersion
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
-	options.release = Integer.parseInt(project.findProperty("java_version") ?: "25")
+    options.release = Integer.parseInt(project.findProperty("java_version") ?: "21")
 }
 
 java {
-	withSourcesJar()
-	sourceCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "25")
-	targetCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "25")
-}
-
-jar {
-	def projectName = project.name
-	inputs.property "projectName", projectName
-	from("LICENSE") {
-		rename { "${it}_${projectName}" }
-	}
-}
-
-publishing {
-	publications {
-		create("mavenJava", MavenPublication) {
-			from components.java
-		}
-	}
-	repositories {
-	}
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "21")
+    targetCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "21")
 }
 
 base {
-	archivesName = "StickClient-${project.minecraft_version}-Fabric"
+    archivesName = "StickmanClient-${project.minecraft_version}-Fabric"
 }
