@@ -1,24 +1,23 @@
 {
   "schemaVersion": 1,
-  "id": "stickclient",
+  "id": "stickmanclient",
   "version": "${version}",
-  "name": "StickClient",
-  "description": "Official StickClient Fabric mod for Minecraft 26.4.",
+  "name": "Stickman Client",
+  "description": "Visual atmosphere effects and client-side HUD for Minecraft 1.21.11.",
   "authors": ["smerk3r"],
   "contact": {
     "homepage": "https://github.com/smerk3r/su-35",
     "sources": "https://github.com/smerk3r/su-35"
   },
   "license": "CC0-1.0",
-  "environment": "*",
+  "environment": "client",
   "entrypoints": {
-    "main": ["setup.bat.Su35Strike"],
     "client": ["setup.bat.client.Su35StrikeClient"]
   },
   "depends": {
-    "fabricloader": ">=0.20.1",
-    "minecraft": "~${minecraft_version}",
-    "java": ">=25",
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
     "fabric-api": "*"
   }
 }
