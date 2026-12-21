@@ -54,9 +54,10 @@ public class Su35StrikeClient implements ClientModInitializer {
     private static int inventoryRefreshTicks;
     private static int totemCount, gappleCount, potionCount, pearlCount;
 
-    private enum Atmosphere { OFF, SNOW, SUMMER, ASH }
+    private enum Atmosphere { OFF, SNOW, RAIN, FOG, SUMMER, ASH, MAGIC }
     private static Atmosphere atmosphere = Atmosphere.OFF;
     private static int atmosphereTicks;
+    private static int atmosphereIntensity = 2;
 
     private static int fpsX = 8, fpsY = 8;
     private static int cpsX = 8, cpsY = 31;
@@ -149,61 +150,51 @@ public class Su35StrikeClient implements ClientModInitializer {
         }
     }
 
+    /** Client-only world particles: these are rendered in the 3D world, never on the HUD. */
     private static void updateAtmosphere(Minecraft client) {
         if (atmosphere == Atmosphere.OFF || client.level == null || client.player == null) return;
-        if (++atmosphereTicks % 2 != 0) return;
+        int interval = Math.max(1, 5 - atmosphereIntensity);
+        if (++atmosphereTicks % interval != 0) return;
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        double x = client.player.getX() + random.nextDouble(-9.0, 9.0);
-        double y = client.player.getY() + random.nextDouble(4.0, 10.0);
-        double z = client.player.getZ() + random.nextDouble(-9.0, 9.0);
-        switch (atmosphere) {
-            case SNOW -> client.level.addParticle(ParticleTypes.SNOWFLAKE, x, y, z,
-                    random.nextDouble(-0.012, 0.012), -0.035, random.nextDouble(-0.012, 0.012));
-            case ASH -> {
-                client.level.addParticle(ParticleTypes.ASH, x, y, z,
+        int count = atmosphereIntensity;
+        for (int i = 0; i < count; i++) {
+            double x = client.player.getX() + random.nextDouble(-10.0, 10.0);
+            double z = client.player.getZ() + random.nextDouble(-10.0, 10.0);
+            double y = client.player.getY() + switch (atmosphere) {
+                case FOG -> random.nextDouble(-0.2, 1.2);
+                default -> random.nextDouble(3.0, 10.0);
+            };
+            switch (atmosphere) {
+                case SNOW -> client.level.addParticle(ParticleTypes.SNOWFLAKE, x, y, z,
+                        random.nextDouble(-0.012, 0.012), -0.035, random.nextDouble(-0.012, 0.012));
+                case RAIN -> client.level.addParticle(ParticleTypes.FALLING_WATER, x, y, z,
+                        random.nextDouble(-0.01, 0.01), -0.16, random.nextDouble(-0.01, 0.01));
+                case FOG -> client.level.addParticle(ParticleTypes.CLOUD, x, y, z,
+                        random.nextDouble(-0.008, 0.008), 0.001, random.nextDouble(-0.008, 0.008));
+                case ASH -> client.level.addParticle(ParticleTypes.ASH, x, y, z,
                         random.nextDouble(-0.018, 0.018), random.nextDouble(-0.012, 0.006),
                         random.nextDouble(-0.018, 0.018));
-                if (random.nextInt(5) == 0) client.level.addParticle(ParticleTypes.FLAME, x, y, z, 0.0, 0.025, 0.0);
+                case SUMMER -> {
+                    if (random.nextInt(3) == 0) client.level.addParticle(ParticleTypes.HAPPY_VILLAGER,
+                            x, y, z, 0.0, 0.008, 0.0);
+                }
+                case MAGIC -> client.level.addParticle(ParticleTypes.END_ROD, x, y, z,
+                        random.nextDouble(-0.01, 0.01), random.nextDouble(-0.015, 0.015),
+                        random.nextDouble(-0.01, 0.01));
+                case OFF -> { }
             }
-            case SUMMER, OFF -> { }
         }
     }
 
-    private static void renderAtmosphere(GuiGraphics graphics) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.options == null || atmosphere == Atmosphere.OFF) return;
-        int w = client.getWindow().getGuiScaledWidth();
-        int h = client.getWindow().getGuiScaledHeight();
-        switch (atmosphere) {
-            case SNOW -> {
-                graphics.fill(0, 0, w, 5, 0x55EAF7FF);
-                graphics.fill(0, h - 7, w, h, 0x66EAF7FF);
-                graphics.fill(0, 0, 5, h, 0x44EAF7FF);
-                graphics.fill(w - 5, 0, w, h, 0x44EAF7FF);
-                for (int i = 0; i < 34; i++) {
-                    int x = Math.floorMod(i * 83 + 17, Math.max(1, w));
-                    int y = Math.floorMod(i * 47 + 11, Math.max(1, h));
-                    int size = 1 + (i % 3);
-                    graphics.fill(x, y, x + size, y + size, 0xA6FFFFFF);
-                }
-            }
-            case SUMMER -> {
-                graphics.fill(0, 0, w, h, 0x16FFD45C);
-                int sx = w - 54, sy = 42;
-                graphics.fill(sx - 22, sy - 22, sx + 22, sy + 22, 0x18FFE58A);
-                graphics.fill(sx - 14, sy - 14, sx + 14, sy + 14, 0x30FFE58A);
-                graphics.fill(sx - 7, sy - 7, sx + 7, sy + 7, 0x66FFF0B0);
-            }
-            case ASH -> {
-                graphics.fill(0, 0, w, h, 0x20A83212);
-                for (int i = 0; i < 27; i++) {
-                    int x = Math.floorMod(i * 67 + 29, Math.max(1, w));
-                    int y = Math.floorMod(i * 53 + atmosphereTicks * (1 + i % 2), Math.max(1, h));
-                    graphics.fill(x, y, x + 2, y + 2, (i % 3 == 0) ? 0xB8FF9A55 : 0x889A9690);
-                }
-            }
-            case OFF -> { }
-        }
+    private static void cycleAtmosphere() {
+        atmosphere = Atmosphere.values()[(atmosphere.ordinal() + 1) % Atmosphere.values().length];
+        atmosphereTicks = 0;
+        saveConfig();
+    }
+
+    private static void cycleAtmosphereIntensity() {
+        atmosphereIntensity = atmosphereIntensity % 3 + 1;
+        saveConfig();
     }
 
     private static void cycleAtmosphere() {
@@ -295,7 +286,6 @@ public class Su35StrikeClient implements ClientModInitializer {
     private static void renderHud(GuiGraphics graphics, boolean preview) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.options == null) return;
-        renderAtmosphere(graphics);
         if (!preview && client.options.hideGui) return;
 
         long now = System.currentTimeMillis();
@@ -387,6 +377,7 @@ public class Su35StrikeClient implements ClientModInitializer {
         p.setProperty("showInventoryHud", Boolean.toString(showInventoryHud));
         p.setProperty("sprintCam", Boolean.toString(sprintCam));
         p.setProperty("atmosphere", atmosphere.name());
+        p.setProperty("atmosphereIntensity", Integer.toString(atmosphereIntensity));
         p.setProperty("inventoryX", Integer.toString(inventoryX)); p.setProperty("inventoryY", Integer.toString(inventoryY));
         p.setProperty("fpsX", Integer.toString(fpsX)); p.setProperty("fpsY", Integer.toString(fpsY));
         p.setProperty("cpsX", Integer.toString(cpsX)); p.setProperty("cpsY", Integer.toString(cpsY));
@@ -420,6 +411,7 @@ public class Su35StrikeClient implements ClientModInitializer {
             sprintCam = Boolean.parseBoolean(p.getProperty("sprintCam", "true"));
             try { atmosphere = Atmosphere.valueOf(p.getProperty("atmosphere", "OFF")); }
             catch (IllegalArgumentException ignored) { atmosphere = Atmosphere.OFF; }
+            atmosphereIntensity = Math.max(1, Math.min(3, integer(p, "atmosphereIntensity", 2)));
             inventoryX = integer(p, "inventoryX", 8); inventoryY = integer(p, "inventoryY", 205);
             fpsX = integer(p, "fpsX", 8); fpsY = integer(p, "fpsY", 8);
             cpsX = integer(p, "cpsX", 8); cpsY = integer(p, "cpsY", 31);
@@ -438,7 +430,7 @@ public class Su35StrikeClient implements ClientModInitializer {
 
     private static Component atmosphereText() {
         String label = switch (atmosphere) {
-            case OFF -> "ВЫКЛ"; case SNOW -> "СНЕГ"; case SUMMER -> "ЛЕТО"; case ASH -> "ПЕПЕЛ";
+            case OFF -> "ВЫКЛ"; case SNOW -> "СНЕГ"; case RAIN -> "ДОЖДЬ"; case FOG -> "ТУМАН"; case SUMMER -> "ЛЕТО"; case ASH -> "ПЕПЕЛ"; case MAGIC -> "МАГИЯ";
         };
         return Component.literal("Атмосфера: " + label + "  •  нажми, чтобы сменить");
     }
@@ -504,8 +496,13 @@ public class Su35StrikeClient implements ClientModInitializer {
                     atmosphereText(), b -> { cycleAtmosphere(); b.setMessage(atmosphereText()); })
                     .bounds(left, y + 174, 290, 22).build());
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    Component.literal("Интенсивность: " + atmosphereIntensity + "/3"), b -> {
+                        cycleAtmosphereIntensity();
+                        b.setMessage(Component.literal("Интенсивность: " + atmosphereIntensity + "/3"));
+                    }).bounds(left, y + 202, 140, 22).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
                     Component.literal("Закрыть"), b -> onClose())
-                    .bounds(center - 60, y + 202, 120, 22).build());
+                    .bounds(right, y + 202, 140, 22).build());
         }
 
         @Override
