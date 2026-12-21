@@ -3,7 +3,7 @@
   "id": "stickmanclient",
   "version": "${version}",
   "name": "Stickman Client",
-  "description": "Visual atmosphere effects and client-side HUD for Minecraft 1.21.11.",
+  "description": "Visual atmosphere effects and client-side HUD for Minecraft 26.4.",
   "authors": ["smerk3r"],
   "contact": {
     "homepage": "https://github.com/smerk3r/su-35",
@@ -15,9 +15,9 @@
     "client": ["setup.bat.client.Su35StrikeClient"]
   },
   "depends": {
-    "fabricloader": ">=0.18.1",
-    "minecraft": "~1.21.11",
-    "java": ">=21",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
     "fabric-api": "*"
   }
 }
