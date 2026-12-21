@@ -165,11 +165,17 @@ function renderHome() {
   </div>`;
 }
 
+function buildAvatarMarkup(build) {
+  if (build.avatarDataUrl) return '<img class="build-avatar-image" src="' + escapeHtml(build.avatarDataUrl) + '" alt="Аватарка сборки">';
+  const symbols = { stickman: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="4"/><path d="M32 23v19m0-12-13 11m13-11 13 11m-13 1-10 15m10-15 10 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="m21 6 4-4 7 4 7-4 4 4" fill="none" stroke="#f1c27d" stroke-width="3" stroke-linecap="round"/></svg>', diamond: '◆', forest: '♣', nether: '✦', ocean: '≈', redstone: '⌁' };
+  return '<span class="build-avatar-preset">' + (symbols[build.avatarPreset || 'stickman'] || symbols.stickman) + '</span>';
+}
+
 function renderBuilds() {
   const cards = appState.builds.map(build => {
     const selected = build.id === appState.selectedBuildId;
     return `<article class="panel build-card interactive ${selected ? 'selected' : ''}" data-action="select-build" data-id="${escapeHtml(build.id)}">
-      <div class="build-cover"><img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=75" alt="" loading="lazy"><div class="build-cover-shade"></div><div class="build-symbol">35</div>${selected ? '<span class="selected-pill">ВЫБРАНА</span>' : '<span class="muted" style="font-size:9px">СБОРКА</span>'}</div>
+      <div class="build-cover"><img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=75" alt="" loading="lazy"><div class="build-cover-shade"></div><div class="build-avatar">${buildAvatarMarkup(build)}</div>${selected ? '<span class="selected-pill">ВЫБРАНА</span>' : '<span class="muted" style="font-size:9px">СБОРКА</span>'}</div>
       <div class="build-name">${escapeHtml(build.name)}</div><div class="build-meta">Minecraft ${escapeHtml(build.version)} · ${escapeHtml(build.loader)}</div>
       <div class="build-stats"><span>Папка: ${escapeHtml(build.id)}</span><span>Отдельные моды и настройки</span></div>
       <div class="build-actions">
@@ -177,6 +183,15 @@ function renderBuilds() {
         <button class="outline-btn interactive" data-action="rename-build" data-id="${escapeHtml(build.id)}">Переименовать</button>
         <button class="outline-btn interactive" data-action="copy-build" data-id="${escapeHtml(build.id)}">Копировать</button>
         <button class="outline-btn interactive" data-action="build-settings" data-id="${escapeHtml(build.id)}">Настройки</button>
+        <button class="outline-btn interactive" data-action="choose-build-avatar" data-id="${escapeHtml(build.id)}">Загрузить аватарку</button>
+        <div class="build-avatar-presets">
+          <button class="avatar-preset-button interactive ${(build.avatarPreset || 'stickman') === 'stickman' && !build.avatarDataUrl ? 'active' : ''}" data-action="set-build-avatar" data-id="${escapeHtml(build.id)}" data-preset="stickman" title="Stickman">S</button>
+          <button class="avatar-preset-button interactive ${build.avatarPreset === 'diamond' && !build.avatarDataUrl ? 'active' : ''}" data-action="set-build-avatar" data-id="${escapeHtml(build.id)}" data-preset="diamond" title="Алмаз">◆</button>
+          <button class="avatar-preset-button interactive ${build.avatarPreset === 'forest' && !build.avatarDataUrl ? 'active' : ''}" data-action="set-build-avatar" data-id="${escapeHtml(build.id)}" data-preset="forest" title="Лес">♣</button>
+          <button class="avatar-preset-button interactive ${build.avatarPreset === 'nether' && !build.avatarDataUrl ? 'active' : ''}" data-action="set-build-avatar" data-id="${escapeHtml(build.id)}" data-preset="nether" title="Незер">✦</button>
+          <button class="avatar-preset-button interactive ${build.avatarPreset === 'ocean' && !build.avatarDataUrl ? 'active' : ''}" data-action="set-build-avatar" data-id="${escapeHtml(build.id)}" data-preset="ocean" title="Океан">≈</button>
+          <button class="avatar-preset-button interactive ${build.avatarPreset === 'redstone' && !build.avatarDataUrl ? 'active' : ''}" data-action="set-build-avatar" data-id="${escapeHtml(build.id)}" data-preset="redstone" title="Редстоун">⌁</button>
+        </div>
         ${appState.builds.length > 1 ? `<button class="danger-btn interactive" data-action="delete-build" data-id="${escapeHtml(build.id)}">Удалить</button>` : ''}
       </div>
     </article>`;
@@ -523,6 +538,8 @@ async function handleAction(action, target) {
       await callApi('createBuild', name); await refreshState(); toast('Сборка создана.'); return;
     }
     case 'copy-build': await callApi('duplicateBuild', id); await refreshState(); toast('Копия сборки создана.'); return;
+    case 'choose-build-avatar': { const result = await callApi('chooseBuildAvatar', id); if (result) { await refreshState(); toast('Аватарка сборки обновлена.'); } return; }
+    case 'set-build-avatar': { await callApi('setBuildAvatarPreset', { id, preset: target.dataset.preset }); await refreshState(); toast('Аватарка сборки изменена.'); return; }
     case 'rename-build': {
       const build = appState.builds.find(item => item.id === id);
       const name = await modal({ title: 'Переименовать сборку', message: 'Новое название будет сохранено локально.', input: true, value: build?.name || '', placeholder: 'Название сборки' });
