@@ -2,7 +2,7 @@ name: Build Stickman Client Fabric 1.21.11
 
 on:
   push:
-    branches: [main]
+    branches: [mc-1.21.11]
     tags: ['v*']
   pull_request:
     branches: [main]
@@ -30,7 +30,7 @@ jobs:
         run: ./gradlew --no-daemon clean build
       - name: Verify mod JAR
         run: |
-          JAR="build/libs/StickmanClient-1.21.11-Fabric-1.1.2.jar"
+          JAR="build/libs/StickmanClient-1.21.11-Fabric-1.1.3.jar"
           test -f "$JAR"
           jar tf "$JAR" | grep -E 'fabric.mod.json|Su35StrikeClient.class'
           unzip -p "$JAR" fabric.mod.json | grep '"minecraft": "~1.21.11"'
@@ -42,11 +42,11 @@ jobs:
           path: build/libs/StickmanClient-1.21.11-Fabric-1.1.2.jar
           if-no-files-found: error
       - name: Publish GitHub release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/mc-1.21.11'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.2-mc1.21.11
-          name: Stickman Client v1.1.2 — Minecraft 1.21.11 Fabric
+          tag_name: v1.1.3-mc1.21.11
+          name: Stickman Client v1.1.3 — Minecraft 1.21.11 Fabric
           files: build/libs/StickmanClient-1.21.11-Fabric-1.1.2.jar
           overwrite_files: true
           generate_release_notes: true
