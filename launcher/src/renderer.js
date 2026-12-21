@@ -160,7 +160,7 @@ function renderHome() {
   const enabledMods = mods.filter(mod => mod.enabled).length;
   return `<div class="home-layout">
     <div class="home-top"><div><div class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</div><h1 class="page-title">С возвращением, ${escapeHtml(appState.profile.nickname)}.</h1></div><div class="build-tag">АКТИВНАЯ СБОРКА · ${escapeHtml(build.name)}</div></div>
-    <section class="hero-card"><img class="hero-photo" src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1800&q=85" alt="" fetchpriority="high"><div class="hero-shade"></div><div class="hero-content"><div class="hero-kicker">YOUR GAME. YOUR RULES.</div><div class="hero-title">СУ<span>–</span>35</div><div class="hero-sub">MINECRAFT CLIENT</div><button class="play-btn interactive" data-action="play" ${gameActive ? 'disabled' : ''}><span class="play-triangle">▶</span><span id="play-label">${playLabel}</span></button><div class="play-status" id="play-status">${escapeHtml(playStatus)}</div><div class="hero-foot"><span><i class="status-dot"></i><b>КЛИЕНТ ГОТОВ</b></span><span>SU35 CLIENT <b>v${escapeHtml(appState.appVersion || '—')}</b></span><span>MINECRAFT <b>${escapeHtml(build.version)}</b></span><span>ЗАГРУЗЧИК <b>${escapeHtml(build.loader)}</b></span></div></div></section>
+    <section class="hero-card"><img class="hero-photo" src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1800&q=85" alt="" fetchpriority="high"><div class="hero-shade"></div><div class="hero-content"><div class="hero-kicker">YOUR GAME. YOUR RULES.</div><div class="hero-title">StickClient</div><div class="hero-sub">MINECRAFT CLIENT</div><button class="play-btn interactive" data-action="play" ${gameActive ? 'disabled' : ''}><span class="play-triangle">▶</span><span id="play-label">${playLabel}</span></button><div class="play-status" id="play-status">${escapeHtml(playStatus)}</div><div class="hero-foot"><span><i class="status-dot"></i><b>КЛИЕНТ ГОТОВ</b></span><span>StickClient <b>v${escapeHtml(appState.appVersion || '—')}</b></span><span>MINECRAFT <b>${escapeHtml(build.version)}</b></span><span>ЗАГРУЗЧИК <b>${escapeHtml(build.loader)}</b></span></div></div></section>
     <div class="home-info-grid">${infoTile('ВЫБРАННАЯ СБОРКА', build.name, `${escapeHtml(build.version)} · ${escapeHtml(build.loader)}`)}${infoTile('УСТАНОВЛЕННЫЕ МОДЫ', `${mods.length}`, `${enabledMods} активно`)}${infoTile('АККАУНТ', appState.profile.accountType, 'Авторизация через официальный лаунчер')}</div><section class="photo-strip"><article class="photo-tile"><img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80" alt="" loading="lazy"><span>ИССЛЕДУЙ МИРЫ</span></article><article class="photo-tile"><img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80" alt="" loading="lazy"><span>СОЗДАЙ СВОЮ СБОРКУ</span></article><article class="photo-tile"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80" alt="" loading="lazy"><span>ВРЕМЯ ИГРАТЬ</span></article></section>
   </div>`;
 }
@@ -243,48 +243,48 @@ function renderSettingsContent() {
   let body = '';
   if (settingsCategory === 'Общие') {
     const languageOptionsHtml = languageOptions.map(item => `<option value="${escapeHtml(item.code)}" ${s.language === item.code ? 'selected' : ''}>${escapeHtml(item.name)}</option>`).join('');
-    body += settingRow('Язык интерфейса', 'Языковые пакеты обновляются из репозитория SU35; новые пакеты появляются автоматически.', `<select class="select-control" data-action="language-select">${languageOptionsHtml}</select>`);
+    body += settingRow('Язык интерфейса', 'Языковые пакеты обновляются из репозитория StickClient; новые пакеты появляются автоматически.', `<select class="select-control" data-action="language-select">${languageOptionsHtml}</select>`);
     body += settingRow('Запуск анимаций', 'Плавные переходы экранов, наведение и пружинящий отклик.', switchHtml('animations', s.animations, 'Анимации'));
     body += settingRow('Звуки интерфейса', 'Тихий системный сигнал при нажатии на элементы.', switchHtml('sounds', s.sounds, 'Звуки интерфейса'));
     body += settingRow('Компактный режим', 'Уменьшает внутренние отступы интерфейса.', switchHtml('compactMode', s.compactMode, 'Компактный режим'));
   } else if (settingsCategory === 'Minecraft') {
-    body += settingRow('Папка Minecraft', 'Путь к установленной игре. SU35 не изменяет файлы официального лаунчера.', `<button class="outline-btn interactive" data-action="choose-game-directory">Выбрать папку</button>`);
+    body += settingRow('Папка Minecraft', 'Путь к установленной игре. StickClient не изменяет файлы официального лаунчера.', `<button class="outline-btn interactive" data-action="choose-game-directory">Выбрать папку</button>`);
     body += `<div class="folder-box panel"><span>▣</span><div class="folder-path">${escapeHtml(s.gameDirectory)}</div><button class="outline-btn interactive" data-action="open-game-folder">Открыть</button></div>`;
     const versionOptions = versionsList.map(version => `<option value="${escapeHtml(version.id)}" ${activeBuild().version === version.id ? 'selected' : ''}>${escapeHtml(version.id)} · ${version.type === 'release' ? 'Release' : version.type}</option>`).join('');
     body += settingRow('Версия Minecraft', 'Полный список актуальных релизов Mojang. Новые версии появляются автоматически.', `<select class="select-control" data-action="build-version">${versionOptions || `<option value="${escapeHtml(activeBuild().version)}">${escapeHtml(activeBuild().version)}</option>`}</select>`);
     body += settingRow('Загрузчик', 'Fabric устанавливается автоматически при первом запуске сборки.', `<select class="select-control" data-action="build-loader"><option ${activeBuild().loader==='Fabric'?'selected':''}>Fabric</option><option ${activeBuild().loader==='Vanilla'?'selected':''}>Vanilla</option></select>`);
   } else if (settingsCategory === 'Производительность') {
-    body += settingRow('Память Java', 'Этот лимит используется при запуске Minecraft из SU35 CLIENT.', `<select class="select-control" data-action="memory-select"><option value="2048" ${s.memoryMb===2048?'selected':''}>2 GB</option><option value="4096" ${s.memoryMb===4096?'selected':''}>4 GB</option><option value="6144" ${s.memoryMb===6144?'selected':''}>6 GB</option><option value="8192" ${s.memoryMb===8192?'selected':''}>8 GB</option><option value="12288" ${s.memoryMb===12288?'selected':''}>12 GB</option></select>`);
-    body += `<div class="warning-box">Настройка применяется к запущенной из SU35 игре. Убедись, что на компьютере достаточно свободной оперативной памяти.</div>`;
+    body += settingRow('Память Java', 'Этот лимит используется при запуске Minecraft из StickClient.', `<select class="select-control" data-action="memory-select"><option value="2048" ${s.memoryMb===2048?'selected':''}>2 GB</option><option value="4096" ${s.memoryMb===4096?'selected':''}>4 GB</option><option value="6144" ${s.memoryMb===6144?'selected':''}>6 GB</option><option value="8192" ${s.memoryMb===8192?'selected':''}>8 GB</option><option value="12288" ${s.memoryMb===12288?'selected':''}>12 GB</option></select>`);
+    body += `<div class="warning-box">Настройка применяется к запущенной из StickClient игре. Убедись, что на компьютере достаточно свободной оперативной памяти.</div>`;
   } else if (settingsCategory === 'Интерфейс') {
-    body += settingRow('Полноэкранный режим', 'Переключает окно SU35 между оконным и полноэкранным режимом.', switchHtml('fullscreen', s.fullscreen, 'Полноэкранный режим'));
+    body += settingRow('Полноэкранный режим', 'Переключает окно StickClient между оконным и полноэкранным режимом.', switchHtml('fullscreen', s.fullscreen, 'Полноэкранный режим'));
     body += settingRow('Компактный режим', 'Сделает карточки и панели плотнее.', switchHtml('compactMode', s.compactMode, 'Компактный режим'));
   } else if (settingsCategory === 'Аккаунт') {
     body += settingRow('Текущий профиль', 'Локальный никнейм интерфейса. Это не Microsoft-авторизация.', `<button class="outline-btn interactive" data-screen="profile">Открыть профиль</button>`);
-    body += `<div class="warning-box">Microsoft OAuth подключается после регистрации приложения SU35 и выдачи ему Client ID. Пароль Microsoft не вводится в приложении. Ely.by требует защищённой серверной части для хранения Client Secret.</div>`;
+    body += `<div class="warning-box">Microsoft OAuth подключается после регистрации приложения StickClient и выдачи ему Client ID. Пароль Microsoft не вводится в приложении. Ely.by требует защищённой серверной части для хранения Client Secret.</div>`;
   } else if (settingsCategory === 'Сборки') {
-    body += settingRow('Все сборки', 'Папка со всеми профилями SU35 CLIENT.', `<button class="outline-btn interactive" data-action="open-instances-folder">Открыть папку</button>`);
+    body += settingRow('Все сборки', 'Папка со всеми профилями StickClient.', `<button class="outline-btn interactive" data-action="open-instances-folder">Открыть папку</button>`);
     body += settingRow('Текущая сборка', 'Корневая папка активного профиля: моды и конфигурации.', `<button class="outline-btn interactive" data-action="open-current-build-folder">Открыть папку</button>`);
     body += settingRow('Моды текущей сборки', 'Сюда помещай файлы .jar для выбранного профиля.', `<button class="outline-btn interactive" data-action="open-current-mods-folder">Открыть папку модов</button>`);
     body += settingRow('Количество сборок', 'Создавай независимые профили для разных конфигураций.', `<span class="build-tag">${appState.builds.length}</span>`);
   } else if (settingsCategory === 'Обновления') {
-    body += settingRow('Версия клиента', 'Установленная версия SU35 CLIENT.', `<span class="build-tag">v${escapeHtml(appState.appVersion || '—')}</span>`);
-    body += settingRow('Автоматически проверять релизы', 'Если включено, SU35 проверит GitHub Releases при запуске и сообщит, когда выйдет новая версия. Скачивание начнётся только после твоего подтверждения.', switchHtml('autoUpdates', Boolean(s.autoUpdates), 'Автообновление'));
+    body += settingRow('Версия клиента', 'Установленная версия StickClient.', `<span class="build-tag">v${escapeHtml(appState.appVersion || '—')}</span>`);
+    body += settingRow('Автоматически проверять релизы', 'Если включено, StickClient проверит GitHub Releases при запуске и сообщит, когда выйдет новая версия. Скачивание начнётся только после твоего подтверждения.', switchHtml('autoUpdates', Boolean(s.autoUpdates), 'Автообновление'));
     const updateLabel = updateState.status === 'available' ? 'Найден релиз v' + updateState.version : updateState.status === 'downloading' ? 'Загрузка ' + updateState.percent + '%' : updateState.status === 'downloaded' ? 'Готово к установке' : updateState.status === 'current' ? 'Установлена последняя версия' : updateState.status === 'checking' ? 'Проверка...' : 'Проверить сейчас';
-    body += settingRow('Проверка обновлений', 'Проверяются опубликованные стабильные релизы SU35 CLIENT, а не каждый коммит разработчика.', `<button class="outline-btn interactive" data-action="check-updates">${escapeHtml(updateLabel)}</button>`);
+    body += settingRow('Проверка обновлений', 'Проверяются опубликованные стабильные релизы StickClient, а не каждый коммит разработчика.', `<button class="outline-btn interactive" data-action="check-updates">${escapeHtml(updateLabel)}</button>`);
     if (updateState.status === 'available') body += settingRow('Новая версия доступна', 'Скачать установочный пакет? Приложение обновится после отдельного подтверждения.', `<button class="primary-btn interactive" data-action="download-update">Скачать v${escapeHtml(updateState.version)}</button>`);
-    if (updateState.status === 'downloaded') body += settingRow('Установить обновление', 'SU35 перезапустится и установит уже скачанную версию.', `<button class="primary-btn interactive" data-action="install-update">Перезапустить и обновить</button>`);
+    if (updateState.status === 'downloaded') body += settingRow('Установить обновление', 'StickClient перезапустится и установит уже скачанную версию.', `<button class="primary-btn interactive" data-action="install-update">Перезапустить и обновить</button>`);
     if (updateState.status === 'downloading') body += settingRow('Загрузка обновления', 'Не закрывай приложение, пока пакет загружается.', `<span class="build-tag">${updateState.percent || 0}%</span>`);
   } else {
-    body += settingRow('Главная папка SU35', 'Здесь хранятся настройки, сборки, моды, загрузки, резервные копии и логи.', `<button class="primary-btn interactive" data-action="open-data-folder">Открыть папку данных</button>`);
+    body += settingRow('Главная папка StickClient', 'Здесь хранятся настройки, сборки, моды, загрузки, резервные копии и логи.', `<button class="primary-btn interactive" data-action="open-data-folder">Открыть папку данных</button>`);
     body += `<div class="storage-path panel"><div class="tile-label">ПУТЬ К ДАННЫМ</div><code>${escapeHtml(appState.storagePaths?.root || '')}</code></div>`;
     body += settingRow('Резервные копии', 'Папка для резервных копий сборок и конфигураций.', `<button class="outline-btn interactive" data-action="open-backups-folder">Открыть</button>`);
     body += settingRow('Загрузки', 'Файлы, которые клиент будет скачивать в будущем.', `<button class="outline-btn interactive" data-action="open-downloads-folder">Открыть</button>`);
     body += settingRow('Логи', 'Журналы работы приложения.', `<button class="outline-btn interactive" data-action="open-logs-folder">Открыть</button>`);
     body += settingRow('Сброс настроек', 'Вернуть параметры интерфейса к значениям по умолчанию.', `<button class="danger-btn interactive" data-action="reset-settings">Сбросить</button>`);
-    body += `<div class="warning-box">Папка данных находится отдельно от папки установки. Удаление SU35 CLIENT не удаляет моды, сборки и настройки.</div>`;
+    body += `<div class="warning-box">Папка данных находится отдельно от папки установки. Удаление StickClient не удаляет моды, сборки и настройки.</div>`;
   }
-  return `<div class="settings-content panel"><h2 class="settings-section-title">${settingsCategory}</h2><p class="settings-section-sub">Параметры SU35 CLIENT</p>${body}</div>`;
+  return `<div class="settings-content panel"><h2 class="settings-section-title">${settingsCategory}</h2><p class="settings-section-sub">Параметры StickClient</p>${body}</div>`;
 }
 
 function renderSettings() {
@@ -301,7 +301,7 @@ function renderProfile() {
     </div></section>
     <div class="account-grid">
       <article class="panel account-option ${isLocal ? 'chosen' : ''}"><div class="account-option-top"><b>Локальный профиль</b><span class="selected-pill">${isLocal ? 'ВЫБРАН' : 'ДОСТУПЕН'}</span></div><p>Без передачи пароля. Подходит для одиночной игры и серверов с поддержкой offline-входа.</p><button class="primary-btn interactive" data-action="choose-local-profile">${isLocal ? 'Выбран' : 'Выбрать локальный'}</button></article>
-      <article class="panel account-option"><div class="account-option-top"><b>Microsoft</b><span class="build-tag">ТРЕБУЕТ НАСТРОЙКИ</span></div><p>Официальная авторизация Microsoft. Нужен зарегистрированный SU35 Client ID; лаунчер никогда не попросит пароль в своём окне.</p><button class="outline-btn interactive" data-action="account-setup" data-provider="Microsoft">Настроить вход</button></article>
+      <article class="panel account-option"><div class="account-option-top"><b>Microsoft</b><span class="build-tag">ТРЕБУЕТ НАСТРОЙКИ</span></div><p>Официальная авторизация Microsoft. Нужен зарегистрированный StickClient Client ID; лаунчер никогда не попросит пароль в своём окне.</p><button class="outline-btn interactive" data-action="account-setup" data-provider="Microsoft">Настроить вход</button></article>
       <article class="panel account-option"><div class="account-option-top"><b>Ely.by</b><span class="build-tag">ТРЕБУЕТ СЕРВЕР</span></div><p>Вход через Ely.by OAuth. Для безопасного обмена кода нужен Client ID и серверная часть с секретом приложения.</p><button class="outline-btn interactive" data-action="account-setup" data-provider="Ely.by">Настроить вход</button></article>
     </div>
     <div class="warning-box">Локальный аккаунт не является лицензией Minecraft и не даст доступ к серверам, где обязательна проверка лицензии. Для Microsoft / Ely.by пока не показывается ложный статус входа.</div>`;
@@ -315,8 +315,8 @@ function renderSkins() {
       + '<div class="panel skin-provider-panel skin-internet-panel"><div class="eyebrow">КАТАЛОГИ СООБЩЕСТВА</div><h2>Найти новый скин</h2><p>Открой каталог, скачай PNG-файл и добавь его в раздел «Мои скины».</p>'
       + '<div class="skin-search-row"><input class="text-input" id="skin-query" maxlength="80" placeholder="Например: blue hoodie, astronaut..."><button class="primary-btn interactive" data-action="skin-search">Найти</button></div>'
       + '<div class="skin-sites"><button class="skin-site-card interactive" data-action="skin-site" data-site="namemc"><b>NameMC</b><small>Популярные скины игроков и каталог</small><span>Открыть каталог ↗</span></button><button class="skin-site-card interactive" data-action="skin-site" data-site="planet"><b>Planet Minecraft</b><small>Работы сообщества и подборки</small><span>Открыть каталог ↗</span></button></div>'
-      + '<div class="skin-provider-note"><b>Официальный вход через TLauncher</b><p>SU35 не запрашивает и не хранит пароль. Нажми «Войти через TLauncher» — откроется установленное приложение TLauncher, где ты авторизуешься напрямую у разработчика. После входа запускай Minecraft с версией, отмеченной значком TL.</p>'
-      + '<div class="skin-provider-actions"><button class="primary-btn interactive" data-action="skin-tlauncher-login">Войти через TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-register">Создать аккаунт TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-import">Импортировать публичный скин по нику</button><button class="outline-btn interactive" data-action="skin-tlauncher-guide">Инструкция TLauncher</button></div><small class="skin-provider-hint">Авторизация выполняется только в официальном приложении TLauncher. SU35 не получает токен или подтверждение входа: публичный скин по нику — отдельная функция и не является проверкой аккаунта.</small></div></div>';
+      + '<div class="skin-provider-note"><b>Официальный вход через TLauncher</b><p>StickClient не запрашивает и не хранит пароль. Нажми «Войти через TLauncher» — откроется установленное приложение TLauncher, где ты авторизуешься напрямую у разработчика. После входа запускай Minecraft с версией, отмеченной значком TL.</p>'
+      + '<div class="skin-provider-actions"><button class="primary-btn interactive" data-action="skin-tlauncher-login">Войти через TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-register">Создать аккаунт TLauncher</button><button class="outline-btn interactive" data-action="skin-tlauncher-import">Импортировать публичный скин по нику</button><button class="outline-btn interactive" data-action="skin-tlauncher-guide">Инструкция TLauncher</button></div><small class="skin-provider-hint">Авторизация выполняется только в официальном приложении TLauncher. StickClient не получает токен или подтверждение входа: публичный скин по нику — отдельная функция и не является проверкой аккаунта.</small></div></div>';
   }
   const preview = selectedSkin?.exists
     ? '<div class="skin-preview-wrap"><img class="skin-preview-image" src="' + selectedSkin.dataUrl + '" alt="Предпросмотр выбранного скина"><div class="skin-dimensions">' + selectedSkin.width + ' × ' + selectedSkin.height + ' · PNG</div></div>'
@@ -324,19 +324,19 @@ function renderSkins() {
   const items = (skinLibrary.items || []).map(item => '<article class="skin-library-item ' + (item.selected ? 'selected' : '') + '"><div class="skin-mini-pixel">35</div><div class="skin-library-info"><b>' + escapeHtml(item.name) + '</b><small>' + item.width + ' × ' + item.height + (item.selected ? ' · Выбран' : '') + '</small></div><div class="skin-library-actions"><button class="outline-btn interactive" data-action="skin-select" data-id="' + escapeHtml(item.id) + '">' + (item.selected ? 'Выбран' : 'Выбрать') + '</button><button class="danger-btn interactive" data-action="skin-delete" data-id="' + escapeHtml(item.id) + '" title="Удалить скин">×</button></div></article>').join('');
   return pageHead('ПЕРСОНАЛИЗАЦИЯ', 'Скины игрока', 'Твоя личная коллекция скинов, сохранённая на компьютере.')
     + tabs
-    + '<div class="skins-layout"><section class="panel skin-current-panel"><div class="skin-panel-heading"><div><div class="eyebrow">МОИ СКИНЫ</div><h2>Твоя коллекция</h2><p>PNG-файлы хранятся локально и доступны после перезапуска SU35.</p></div><span class="build-tag">' + (skinLibrary.items?.length || 0) + ' файлов</span></div>'
+    + '<div class="skins-layout"><section class="panel skin-current-panel"><div class="skin-panel-heading"><div><div class="eyebrow">МОИ СКИНЫ</div><h2>Твоя коллекция</h2><p>PNG-файлы хранятся локально и доступны после перезапуска StickClient.</p></div><span class="build-tag">' + (skinLibrary.items?.length || 0) + ' файлов</span></div>'
     + preview + '<div class="skin-actions"><button class="primary-btn interactive" data-action="skin-upload">＋ Добавить скин</button></div>'
     + '<div class="skin-library-list">' + (items || '<div class="skin-library-empty">Пока пусто. Добавь свой PNG-скин.</div>') + '</div></section></div>';
 }
 
 function renderMusic() {
   const tracks = musicTracks.map(track => '<div class="music-track-row"><div class="music-track-art">♫</div><div class="music-track-info"><b>' + escapeHtml(track.name) + '</b><small>' + (track.size / 1024 / 1024).toFixed(1) + ' MB · На этом устройстве</small></div><button class="primary-btn interactive" data-action="music-play" data-id="' + escapeHtml(track.id) + '">▶</button><button class="danger-btn interactive" data-action="music-delete" data-id="' + escapeHtml(track.id) + '">×</button></div>').join('');
-  return pageHead('SU35 AUDIO', 'Музыка', 'Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.')
-    + '<div class="music-layout"><section class="panel music-player-panel"><div class="music-hero-art"><img src="assets/headphones.svg" alt=""><div><div class="eyebrow">SU35 PLAYER</div><h2>Твоя музыка</h2><p id="music-current-name">' + escapeHtml(currentMusicName) + '</p></div></div>'
+  return pageHead('STICKCLIENT AUDIO', 'Музыка', 'Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.')
+    + '<div class="music-layout"><section class="panel music-player-panel"><div class="music-hero-art"><img src="assets/headphones.svg" alt=""><div><div class="eyebrow">STICKCLIENT PLAYER</div><h2>Твоя музыка</h2><p id="music-current-name">' + escapeHtml(currentMusicName) + '</p></div></div>'
     + '<audio id="music-audio" class="music-audio" controls preload="none"></audio>'
     + '<div class="music-actions"><button class="primary-btn interactive" data-action="music-import">＋ Добавить аудиофайл</button><span class="music-supported">MP3 · WAV · OGG · M4A · FLAC</span></div>'
     + '<div class="music-local-note">Встроенный плеер воспроизводит добавленные тобой аудиофайлы. Музыка из онлайн-сервисов открывается на их официальных страницах.</div></section>'
-    + '<section class="panel music-search-panel"><div class="eyebrow">ПОИСК В ИНТЕРНЕТЕ</div><h2>Найти музыку</h2><p>Ищи новые песни и плейлисты без обновления SU35 CLIENT.</p>'
+    + '<section class="panel music-search-panel"><div class="eyebrow">ПОИСК В ИНТЕРНЕТЕ</div><h2>Найти музыку</h2><p>Ищи новые песни и плейлисты без обновления StickClient.</p>'
     + '<input class="text-input music-search-input" id="music-query" maxlength="100" placeholder="Название песни, исполнитель или альбом">'
     + '<div class="music-search-buttons"><button class="primary-btn interactive" data-action="music-search-youtube">YouTube Music ↗</button><button class="outline-btn interactive" data-action="music-search-spotify">Spotify ↗</button></div>'
     + '<button class="music-quick-search interactive" data-action="music-search-c418"><span>♫</span><div><b>Спокойная музыка Minecraft</b><small>Найти C418 и атмосферные саундтреки</small></div><span>↗</span></button>'
@@ -365,16 +365,16 @@ function renderSystem() {
       ? `<button class="danger-btn interactive" data-action="stop-process" data-exe="${escapeHtml(item.exeName)}" data-name="${escapeHtml(item.name)}">Закрыть</button>`
       : '';
     return `<div class="panel system-row"><div class="process-mark">${escapeHtml(item.name.slice(0,2).toUpperCase())}</div><div class="system-row-copy"><b>${escapeHtml(item.name)}</b><small>${summary}</small></div><div class="process-row-actions">${closeToggle}${stopButton}</div></div>`;
-  }).join('') : '<div class="panel empty-state"><h3>Поддерживаемые приложения не найдены</h3><p>SU35 показывает только браузеры, приложения NVIDIA и несколько обычных программ. Системные службы и процессы драйверов скрыты.</p></div>';
+  }).join('') : '<div class="panel empty-state"><h3>Поддерживаемые приложения не найдены</h3><p>StickClient показывает только браузеры, приложения NVIDIA и несколько обычных программ. Системные службы и процессы драйверов скрыты.</p></div>';
 
-  return `${pageHead('ИНСТРУМЕНТЫ WINDOWS', 'Система', 'Управляй автозапуском и пользовательскими приложениями. SU35 закрывает выбранные программы обычным способом, не завершает драйверы и службы Windows.')}
-    <div class="panel system-feature"><div><h2>Автозапуск SU35</h2><p>Разрешить SU35 CLIENT запускаться вместе с Windows.</p></div>${switchHtml('startWithWindows', Boolean(appState.settings.startWithWindows), 'Автозапуск SU35')}</div>
+  return `${pageHead('ИНСТРУМЕНТЫ WINDOWS', 'Система', 'Управляй автозапуском и пользовательскими приложениями. StickClient закрывает выбранные программы обычным способом, не завершает драйверы и службы Windows.')}
+    <div class="panel system-feature"><div><h2>Автозапуск StickClient</h2><p>Разрешить StickClient запускаться вместе с Windows.</p></div>${switchHtml('startWithWindows', Boolean(appState.settings.startWithWindows), 'Автозапуск StickClient')}</div>
     <div class="panel system-feature"><div><h2>Закрывать перед запуском Minecraft</h2><p>Закрывать только приложения, отмеченные переключателем ниже. Приложения запрашивают сохранение данных самостоятельно.</p></div>${switchHtml('autoCloseBeforeLaunch', Boolean(appState.settings.autoCloseBeforeLaunch), 'Закрывать выбранные приложения')}</div>
     <div class="system-section-head"><div><h2>Программы в автозапуске</h2><p>Для пользовательских записей можно включать, отключать и удалять. Записи всех пользователей Windows показаны только для просмотра.</p></div><button class="outline-btn interactive" data-action="refresh-startup">Обновить список</button></div>
     <div class="system-list">${startup}</div>
     <div class="system-section-head"><div><h2>Браузеры и приложения</h2><p>Переключатель справа добавляет приложение в список автозакрытия перед игрой. Кнопка «Закрыть» отправляет обычный запрос закрытия; принудительное завершение не используется.</p></div><button class="outline-btn interactive" data-action="refresh-processes">Обновить список</button></div>
     <div class="system-list">${processes}</div>
-    <div class="panel system-exit"><div><b>Закрыть SU35 CLIENT</b><small>Настройки сохраняются автоматически. Игра, если она уже запущена, продолжит работать.</small></div><button class="danger-btn interactive" data-action="quit-app">Закрыть приложение</button></div>`;
+    <div class="panel system-exit"><div><b>Закрыть StickClient</b><small>Настройки сохраняются автоматически. Игра, если она уже запущена, продолжит работать.</small></div><button class="danger-btn interactive" data-action="quit-app">Закрыть приложение</button></div>`;
 }
 
 function renderScreen() {
@@ -405,7 +405,7 @@ function trashDialogShell(content, extraClass = '') {
 async function playTrashAnimation(fileName, kind) {
   const safeName = escapeHtml(fileName);
   trashDialogShell(`
-    <div class="trash-eyebrow">SU35 FILE MANAGER</div>
+    <div class="trash-eyebrow">STICKCLIENT FILE MANAGER</div>
     <h3>Перемещаем в корзину</h3>
     <p class="trash-subtitle">${safeName}</p>
     <div class="trash-stage">
@@ -467,13 +467,13 @@ async function doPlay() {
 async function handleAction(action, target) {
   const id = target.dataset.id;
   switch (action) {
-    case 'open-companion': { await callApi('openCompanion'); toast('SU35 Companion открыт.'); return; }
+    case 'open-companion': { await callApi('openCompanion'); toast('StickClient Companion открыт.'); return; }
     case 'play': return doPlay();
     case 'skin-tab-mine': skinTab = 'mine'; renderScreen(); return;
     case 'skin-tab-internet': skinTab = 'internet'; renderScreen(); return;
     case 'skin-upload': { const result = await callApi('chooseSkin'); skinLibrary = result.library || await callApi('listSkins'); selectedSkin = result.selected || await callApi('getSkin'); renderScreen(); if (selectedSkin?.exists) toast('Скин добавлен в «Мои скины» и выбран.'); return; }
     case 'skin-select': { const result = await callApi('selectSkin', id); skinLibrary = result.library; selectedSkin = result.selected; renderScreen(); toast('Скин выбран.'); return; }
-    case 'skin-delete': { const yes = await modal({ title: 'Удалить скин?', message: 'Файл будет удалён из локальной библиотеки SU35.', danger: true, confirmText: 'Удалить' }); if (!yes) return; const result = await callApi('deleteSkin', id); skinLibrary = result.library; selectedSkin = result.selected; renderScreen(); toast('Скин удалён.'); return; }
+    case 'skin-delete': { const yes = await modal({ title: 'Удалить скин?', message: 'Файл будет удалён из локальной библиотеки StickClient.', danger: true, confirmText: 'Удалить' }); if (!yes) return; const result = await callApi('deleteSkin', id); skinLibrary = result.library; selectedSkin = result.selected; renderScreen(); toast('Скин удалён.'); return; }
     case 'skin-clear': { const result = await callApi('clearSkin'); selectedSkin = result; skinLibrary = await callApi('listSkins'); renderScreen(); toast('Скин снят. Файл остался в библиотеке.'); return; }
     case 'skin-site': { const sites = { namemc: 'https://namemc.com/minecraft-skins', planet: 'https://www.planetminecraft.com/skins/' }; await callApi('openExternal', sites[target.dataset.site] || sites.namemc); return; }
     case 'skin-search': { const query = $('#skin-query')?.value.trim(); if (!query) return toast('Введи, какой скин ищешь.', 'error'); await callApi('openExternal', 'https://www.google.com/search?q=' + encodeURIComponent('Minecraft skin ' + query + ' site:namemc.com OR site:planetminecraft.com')); return; }
@@ -489,18 +489,18 @@ async function handleAction(action, target) {
       return;
     }
     case 'skin-tlauncher-import': {
-      const nickname = await modal({ title: 'Импорт публичного скина', message: 'Введи игровой никнейм, у которого уже установлен публичный скин TLauncher. Это не проверяет вход и не связывает аккаунт с SU35.', input: true, placeholder: 'Никнейм TLauncher', confirmText: 'Импортировать скин' });
+      const nickname = await modal({ title: 'Импорт публичного скина', message: 'Введи игровой никнейм, у которого уже установлен публичный скин TLauncher. Это не проверяет вход и не связывает аккаунт с StickClient.', input: true, placeholder: 'Никнейм TLauncher', confirmText: 'Импортировать скин' });
       if (nickname === null) return;
       const result = await callApi('importTLauncherSkin', nickname);
       skinLibrary = result.library; selectedSkin = result.selected; skinTab = 'mine'; renderScreen();
-      toast('Публичный скин импортирован в библиотеку SU35.');
+      toast('Публичный скин импортирован в библиотеку StickClient.');
       return;
     }
     case 'skin-tlauncher-profile': { const result = await callApi('launchTLauncher'); toast(result.message || 'TLauncher открыт.'); return; }
     case 'skin-tlauncher-guide': await callApi('openExternal', 'https://tlauncher.org/en/install-skins.html'); return;
     case 'music-import': musicTracks = await callApi('chooseMusic'); renderScreen(); toast('Музыкальная библиотека обновлена.'); return;
     case 'music-play': { const track = await callApi('readMusic', id); const player = $('#music-audio'); if (!player) return; player.src = track.dataUrl; currentMusicName = track.name; const title = $('#music-current-name'); if (title) title.textContent = currentMusicName; await player.play(); return; }
-    case 'music-delete': { const yes = await modal({ title: 'Удалить трек?', message: 'Аудиофайл будет удалён из библиотеки SU35.', danger: true, confirmText: 'Удалить' }); if (!yes) return; musicTracks = await callApi('deleteMusic', id); renderScreen(); toast('Трек удалён.'); return; }
+    case 'music-delete': { const yes = await modal({ title: 'Удалить трек?', message: 'Аудиофайл будет удалён из библиотеки StickClient.', danger: true, confirmText: 'Удалить' }); if (!yes) return; musicTracks = await callApi('deleteMusic', id); renderScreen(); toast('Трек удалён.'); return; }
     case 'music-search-youtube': case 'music-search-spotify': case 'music-search-c418': { const query = action === 'music-search-c418' ? 'C418 Minecraft calm soundtrack' : ($('#music-query')?.value.trim() || 'Minecraft calm music'); const url = action === 'music-search-spotify' ? 'https://open.spotify.com/search/' + encodeURIComponent(query) : 'https://music.youtube.com/search?q=' + encodeURIComponent(query); await callApi('openExternal', url); return; }
     case 'open-build-workspace': {
       if (id && id !== appState.selectedBuildId) await callApi('selectBuild', id);
@@ -610,7 +610,7 @@ async function handleAction(action, target) {
     case 'account-setup': {
       const provider = target.dataset.provider;
       const message = provider === 'Microsoft'
-        ? 'Для Microsoft OAuth требуется зарегистрировать SU35 CLIENT в Microsoft Entra, включить public client flow и задать Client ID. После этого можно подключить безопасный PKCE-вход. Пароль Microsoft нельзя вводить в SU35.'
+        ? 'Для Microsoft OAuth требуется зарегистрировать StickClient в Microsoft Entra, включить public client flow и задать Client ID. После этого можно подключить безопасный PKCE-вход. Пароль Microsoft нельзя вводить в StickClient.'
         : 'Для Ely.by нужно зарегистрировать приложение, задать Redirect URI и настроить серверный обмен OAuth-кода на токен. Client Secret нельзя хранить в настольном EXE.';
       await modal({ title: provider + ' — настройка', message, confirmText: 'Понятно' }); return;
     }
@@ -625,7 +625,7 @@ async function handleAction(action, target) {
     case 'startup-disable': case 'startup-enable': case 'startup-remove': {
       const actionName = action === 'startup-disable' ? 'disable' : action === 'startup-enable' ? 'enable' : 'remove';
       if (actionName === 'remove') {
-        const yes = await modal({ title: 'Удалить запись автозапуска?', message: 'Запись будет удалена из автозапуска Windows. Восстановить её через SU35 уже нельзя.', danger: true, confirmText: 'Удалить' });
+        const yes = await modal({ title: 'Удалить запись автозапуска?', message: 'Запись будет удалена из автозапуска Windows. Восстановить её через StickClient уже нельзя.', danger: true, confirmText: 'Удалить' });
         if (!yes) return;
       }
       startupEntries = (await callApi('startupAction', { id: target.dataset.id, action: actionName })).items || [];
@@ -638,7 +638,7 @@ async function handleAction(action, target) {
       processEntries = await callApi('listProcesses'); renderScreen(); toast(result.message || 'Приложение закрыто.'); return;
     }
     case 'quit-app': {
-      const yes = await modal({ title: 'Закрыть SU35 CLIENT?', message: 'Окно лаунчера будет закрыто.', danger: true, confirmText: 'Закрыть' });
+      const yes = await modal({ title: 'Закрыть StickClient?', message: 'Окно лаунчера будет закрыто.', danger: true, confirmText: 'Закрыть' });
       if (yes) await callApi('quitApp'); return;
     }
     case 'install-update': await callApi('installUpdate'); return;
@@ -666,7 +666,7 @@ async function handleAction(action, target) {
     case 'open-logs-folder':
       await callApi('openFolder', 'logs'); return toast('Папка логов открыта.');
     case 'open-data-folder':
-      await callApi('openFolder', 'data'); return toast('Главная папка данных SU35 открыта.');
+      await callApi('openFolder', 'data'); return toast('Главная папка данных StickClient открыта.');
     case 'save-profile': {
       const nickname = $('#nickname-input')?.value || '';
       await callApi('updateProfile', { nickname }); await refreshState(); toast('Профиль сохранён.'); return;
@@ -689,7 +689,7 @@ async function handleAction(action, target) {
       if (result.status === 'development') return toast(result.message, 'error');
       toast('Проверка GitHub Releases запущена.'); return;
     }
-    case 'download-update': { const yes = await modal({ title: 'Скачать обновление?', message: 'SU35 CLIENT ' + (updateState.version || '') + ' будет загружен. Установка начнётся только после твоего отдельного подтверждения.', confirmText: 'Скачать' }); if (!yes) return; await callApi('downloadUpdate'); toast('Загрузка обновления началась.'); return; }
+    case 'download-update': { const yes = await modal({ title: 'Скачать обновление?', message: 'StickClient ' + (updateState.version || '') + ' будет загружен. Установка начнётся только после твоего отдельного подтверждения.', confirmText: 'Скачать' }); if (!yes) return; await callApi('downloadUpdate'); toast('Загрузка обновления началась.'); return; }
     case 'reset-settings': {
       const yes = await modal({ title: 'Сбросить настройки?', message: 'Будут возвращены параметры интерфейса по умолчанию. Сборки и моды не удаляются.', danger: true, confirmText: 'Сбросить' });
       if (!yes) return;
@@ -765,10 +765,10 @@ document.addEventListener('keydown', async event => {
     if (window.su35.onUpdateState) window.su35.onUpdateState(payload => {
       updateState = payload || { status: 'idle' };
       if (activeScreen === 'settings') renderScreen();
-      if (payload?.status === 'available') { toast('Новый релиз SU35 CLIENT ' + payload.version + ' доступен. Открой Настройки → Обновления.'); if (activeScreen === 'settings') renderScreen(); }
+      if (payload?.status === 'available') { toast('Новый релиз StickClient ' + payload.version + ' доступен. Открой Настройки → Обновления.'); if (activeScreen === 'settings') renderScreen(); }
       if (payload?.status === 'downloaded') toast('Обновление готово к установке.');
     });
   } catch (error) {
-    root.innerHTML = `<div class="empty-state"><h3>Не удалось загрузить SU35 CLIENT</h3><p>${escapeHtml(error.message)}</p></div>`;
+    root.innerHTML = `<div class="empty-state"><h3>Не удалось загрузить StickClient</h3><p>${escapeHtml(error.message)}</p></div>`;
   }
 })();
