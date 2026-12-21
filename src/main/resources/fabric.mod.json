@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "su35client",
+  "id": "stickclient",
   "version": "${version}",
-  "name": "SU35CLIENT",
-  "description": "Official SU35CLIENT Fabric companion mod for Minecraft 26.4.",
+  "name": "StickClient",
+  "description": "Official StickClient Fabric mod for Minecraft 26.4.",
   "authors": ["smerk3r"],
   "contact": {
     "homepage": "https://github.com/smerk3r/su-35",
