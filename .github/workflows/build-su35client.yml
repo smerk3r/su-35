@@ -1,4 +1,4 @@
-name: Build StickClient Fabric 26.4
+name: Build Stickman Client Fabric 1.21.11
 
 on:
   push:
@@ -13,39 +13,40 @@ permissions:
 
 jobs:
   build:
-    name: Fabric Minecraft 26.4
+    name: Fabric Minecraft 1.21.11
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Java 25
+      - name: Set up Java 21
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: Build StickClient
+      - name: Build Stickman Client
         run: ./gradlew --no-daemon clean build
       - name: Verify mod JAR
         run: |
-          JAR="build/libs/StickClient-26.4-Fabric-1.1.1.jar"
+          JAR="build/libs/StickmanClient-1.21.11-Fabric-1.1.2.jar"
           test -f "$JAR"
           jar tf "$JAR" | grep -E 'fabric.mod.json|Su35StrikeClient.class'
-          unzip -p "$JAR" fabric.mod.json | grep '"minecraft": "~26.4"'
+          unzip -p "$JAR" fabric.mod.json | grep '"minecraft": "~1.21.11"'
+          unzip -p "$JAR" fabric.mod.json | grep '"name": "Stickman Client"'
       - name: Upload versioned JAR
         uses: actions/upload-artifact@v4
         with:
-          name: StickClient-MC-26.4-Fabric
-          path: build/libs/StickClient-26.4-Fabric-1.1.1.jar
+          name: StickmanClient-MC-1.21.11-Fabric
+          path: build/libs/StickmanClient-1.21.11-Fabric-1.1.2.jar
           if-no-files-found: error
       - name: Publish GitHub release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.1-mc26.4
-          name: StickClient v1.1.1 — Minecraft 26.4 Fabric
-          files: build/libs/StickClient-26.4-Fabric-1.1.1.jar
+          tag_name: v1.1.2-mc1.21.11
+          name: Stickman Client v1.1.2 — Minecraft 1.21.11 Fabric
+          files: build/libs/StickmanClient-1.21.11-Fabric-1.1.2.jar
           overwrite_files: true
           generate_release_notes: true
