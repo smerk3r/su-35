@@ -29,7 +29,7 @@
     ],
     "win": {
       "target": ["nsis"],
-      "icon": "assets/stickclient.ico",
+      "icon": "assets/sticklauncher.ico",
       "artifactName": "StickLauncher-Setup-${version}.${ext}"
     },
     "nsis": {
