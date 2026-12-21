@@ -27,7 +27,7 @@
     "Локальный предпросмотр": "Vista previa local",
     "ТВОЙ СКИН": "TU SKIN",
     "Скин ещё не выбран": "No hay skin seleccionado",
-    "Добавь PNG-файл, чтобы сохранить его в профиле SU35.": "Añade un archivo PNG para guardarlo en tu perfil SU35.",
+    "Добавь PNG-файл, чтобы сохранить его в профиле StickClient.": "Añade un archivo PNG para guardarlo en tu perfil StickClient.",
     "Загрузить свой скин": "Subir tu skin",
     "Убрать": "Quitar",
     "Каталог и аккаунт TLauncher": "Catálogo y cuenta de TLauncher",
@@ -48,8 +48,8 @@
     "Найти": "Buscar",
     "Открыть каталог ↗": "Abrir catálogo ↗",
     "Твоя коллекция": "Tu colección",
-    "Храни свои скины в SU35, выбирай любимый и открывай каталоги сообщества.": "Guarda tus skins en SU35, elige tu favorito y explora catálogos de la comunidad.",
-    "Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. SU35 пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.": "Un skin TL requiere iniciar sesión en TLauncher y usar una versión marcada con TL. SU35 usa actualmente inicio de sesión local.",
+    "Храни свои скины в StickClient, выбирай любимый и открывай каталоги сообщества.": "Guarda tus skins en StickClient, elige tu favorito y explora catálogos de la comunidad.",
+    "Для отображения TL-скина нужна авторизация в TLauncher и версия игры с отметкой TL. StickClient пока использует локальную авторизацию, поэтому не может подменять вход TLauncher или обещать показ TL-скина в своей сессии.": "Un skin TL requiere iniciar sesión en TLauncher y usar una versión marcada con TL. StickClient usa actualmente inicio de sesión local.",
     "Встроенный плеер воспроизводит добавленные тобой аудиофайлы. Музыка из онлайн-сервисов открывается на их официальных страницах.": "El reproductor integrado reproduce los archivos de audio que añadas. La música online se abre en las páginas oficiales de los servicios.",
     "Спокойный фон для игры, своя аудиотека и быстрый поиск музыки в интернете.": "Un fondo tranquilo para jugar, tu biblioteca de audio y búsqueda rápida de música online.",
     "Мои скины": "Mis skins",
@@ -58,6 +58,6 @@
     "Выбрать": "Elegir",
     "Запустить TLauncher": "Iniciar TLauncher",
     "Твоя личная коллекция скинов, сохранённая на компьютере.": "Tu colección personal de skins, guardada en este ordenador.",
-    "PNG-файлы хранятся локально и доступны после перезапуска SU35.": "Los archivos PNG se guardan localmente y estarán disponibles al reiniciar SU35."
+    "PNG-файлы хранятся локально и доступны после перезапуска StickClient.": "Los archivos PNG se guardan localmente y estarán disponibles al reiniciar StickClient."
   }
 }
