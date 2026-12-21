@@ -259,8 +259,9 @@ public class Su35StrikeClient implements ClientModInitializer {
 
     private static int countItem(Minecraft client, net.minecraft.world.item.Item item) {
         int total = 0;
-        for (ItemStack stack : client.player.getInventory().items) if (stack.is(item)) total += stack.getCount();
-        for (ItemStack stack : client.player.getInventory().offhand) if (stack.is(item)) total += stack.getCount();
+        for (ItemStack stack : client.player.getInventory().getNonEquipmentItems()) if (stack.is(item)) total += stack.getCount();
+        ItemStack offhandStack = client.player.getOffhandItem();
+        if (offhandStack.is(item)) total += offhandStack.getCount();
         return total;
     }
 
