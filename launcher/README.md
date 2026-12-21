@@ -2,7 +2,7 @@
 
 StickClient is a Windows desktop Minecraft launcher and profile manager. It keeps each build's mods and configuration separate, searches Modrinth, and includes a small, safety-limited Windows app manager.
 
-## Current status — v0.2.2
+## Current status — v0.3.2
 
 Implemented:
 - Dark desktop interface with animated navigation and a custom StickClient icon.
@@ -54,7 +54,7 @@ The NSIS installer is written to `dist/`. It installs per-user by default, offer
 - Default: `%LOCALAPPDATA%\Programs\StickClient\`
 - The installer allows a different installation location.
 
-**Persistent user data (not removed by uninstall):**
+**Persistent user data (not removed by uninstall):** The legacy `SU35 Client` folder is intentionally retained so existing builds, mods and settings are not lost by the rename.
 - Root: `%APPDATA%\StickClient Client\`
 - Settings/profile: `settings.json`
 - Builds: `instances\<build-id>\`
