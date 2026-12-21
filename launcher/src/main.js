@@ -4,11 +4,11 @@ const path = require('node:path');
 
 let mainWindow;
 let companionWindow;
-const PRODUCT_DIR = 'SU35 Client';
+const PRODUCT_DIR = 'StickClient Client';
 const LEGACY_USER_DATA = app.getPath('userData');
 const PRODUCT_DATA_ROOT = path.join(app.getPath('appData'), PRODUCT_DIR);
 
-// Keep all persistent SU35 data together and outside the install directory.
+// Keep the legacy StickClient data folder so existing builds, mods and settings remain available after the StickClient rename.
 app.setPath('userData', PRODUCT_DATA_ROOT);
 
 function paths() {
@@ -57,7 +57,7 @@ function ensureLayout(state) {
   const guidePath = path.join(p.root, 'README.txt');
   if (!fs.existsSync(guidePath)) {
     fs.writeFileSync(guidePath, [
-      'SU35 CLIENT — ПАПКА ДАННЫХ',
+      'StickClient — ПАПКА ДАННЫХ (совместимая папка данных)',
       '',
       'settings.json       — настройки и профиль клиента',
       'instances\\<id>\\mods — моды конкретной сборки (.jar)',
@@ -90,7 +90,7 @@ function readState() {
     const legacyCandidates = [
       p.legacyConfig,
       path.join(app.getPath('appData'), 'su35-client', 'settings.json'),
-      path.join(app.getPath('appData'), 'SU35 CLIENT', 'settings.json')
+      path.join(app.getPath('appData'), 'StickClient', 'settings.json')
     ].filter(Boolean);
     const legacyConfig = legacyCandidates.find(candidate =>
       path.resolve(candidate).toLowerCase() !== path.resolve(p.config).toLowerCase()
@@ -194,7 +194,7 @@ function createCompanionWindow() {
   }
   companionWindow = new BrowserWindow({
     width: 920, height: 680, minWidth: 720, minHeight: 520,
-    title: 'SU35 Companion', backgroundColor: '#08090b', autoHideMenuBar: true,
+    title: 'StickClient Companion', backgroundColor: '#08090b', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   companionWindow.loadFile(path.join(__dirname, 'companion.html'));
@@ -209,7 +209,7 @@ function createWindow() {
     minWidth: 980,
     minHeight: 650,
     backgroundColor: '#08090b',
-    title: 'SU35 CLIENT',
+    title: 'StickClient',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -290,7 +290,7 @@ handle('profile:update', (profile) => {
   if (!nickname) throw new Error('Никнейм не может быть пустым.');
   const state = readState();
   state.profile.nickname = nickname;
-  // SU35 0.1.0 does not collect Microsoft credentials; the profile remains clearly local.
+  // StickClient 0.1.0 does not collect Microsoft credentials; the profile remains clearly local.
   state.profile.accountType = 'Локальный профиль';
   return writeState(state).profile;
 });
@@ -442,7 +442,7 @@ handle('game:launch-official', async () => {
   return { opened: false, message: 'Официальный лаунчер не найден. Открыта страница загрузки Minecraft Launcher.' };
 });
 
-// ── SU35 CLIENT 0.2.1 services ─────────────────────────────────────────────
+// ── StickClient 0.2.1 services ─────────────────────────────────────────────
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const crypto = require('node:crypto');
@@ -489,7 +489,7 @@ function finishGame(pid, reason = 'exit') {
 
 async function fetchJson(url) {
   const response = await fetch(url, {
-    headers: { 'User-Agent': 'SU35-CLIENT/0.2.5 (https://github.com/smerk3r/su-35)' },
+    headers: { 'User-Agent': 'StickClient/0.2.5 (https://github.com/smerk3r/su-35)' },
     signal: AbortSignal.timeout(30000)
   });
   if (!response.ok) throw new Error('Сервис ответил HTTP ' + response.status + ': ' + new URL(url).hostname);
@@ -562,7 +562,7 @@ handle('modrinth:install', async ({ projectId, buildId, type = 'mod' } = {}) => 
   fs.mkdirSync(dir, { recursive: true });
   const destination = path.join(dir, filename);
   if (fs.existsSync(destination)) throw new Error('Этот файл уже установлен.');
-  const response = await fetch(fileUrl, { signal: AbortSignal.timeout(120000), headers: { 'User-Agent': 'SU35-CLIENT/0.2.9' } });
+  const response = await fetch(fileUrl, { signal: AbortSignal.timeout(120000), headers: { 'User-Agent': 'StickClient/0.2.9' } });
   if (!response.ok) throw new Error('Не удалось скачать файл: HTTP ' + response.status);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (!bytes.length || bytes.length > 500 * 1024 * 1024) throw new Error('Размер файла недопустим.');
@@ -654,7 +654,7 @@ handle('game:launch-build', async (buildId) => {
   gameLaunchInProgress = true;
   sendGameState({ status: 'starting', build: readState().builds.find(item => item.id === buildId)?.name || 'Minecraft' });
   try {
-  if (process.platform !== 'win32') throw new Error('Запуск Minecraft из SU35 в этой сборке доступен для Windows.');
+  if (process.platform !== 'win32') throw new Error('Запуск Minecraft из StickClient в этой сборке доступен для Windows.');
   const state = readState();
   const build = state.builds.find(item => item.id === buildId);
   if (!build) throw new Error('Сборка не найдена.');
@@ -702,7 +702,7 @@ handle('game:launch-build', async (buildId) => {
   if (!child || !child.pid) {
     const details = launchDiagnostics.slice(-14).join('\n');
     const javaHint = launchDiagnostics.some(line => /java.*not found|couldn't start minecraft|java.*не найден/i.test(line))
-      ? 'Похоже, SU35 не нашёл подходящую Java. Для Minecraft 1.20.5 и новее нужна Java 21.'
+      ? 'Похоже, StickClient не нашёл подходящую Java. Для Minecraft 1.20.5 и новее нужна Java 21.'
       : 'Проверь журнал запуска: открой Настройки → Папка логов → minecraft-launcher.log.';
     throw new Error('Minecraft не смог запуститься. ' + javaHint + (details ? '\n\nДиагностика:\n' + details : ' Подробности записаны в minecraft-launcher.log.'));
   }
@@ -773,7 +773,7 @@ handle('system:startup-own', (enabled) => {
   if (process.platform !== 'win32') throw new Error('Автозапуск доступен только в Windows.');
   app.setLoginItemSettings({ openAtLogin: Boolean(enabled), path: process.execPath, args: ['--autostart'] });
   const actual = Boolean(app.getLoginItemSettings().openAtLogin);
-  if (actual !== Boolean(enabled)) throw new Error('Windows не подтвердила изменение автозапуска SU35.');
+  if (actual !== Boolean(enabled)) throw new Error('Windows не подтвердила изменение автозапуска StickClient.');
   const state = readState();
   state.settings.startWithWindows = actual;
   writeState(state);
@@ -784,9 +784,9 @@ handle('system:startup-action', async ({ id, action } = {}) => {
   const current = await queryStartup();
   const item = current.items.find(entry => entry.id === id);
   if (!item) throw new Error('Запись автозапуска не найдена. Обнови список.');
-  if (item.name.toLowerCase() === 'su35 client') throw new Error('Собственный автозапуск SU35 переключается отдельным переключателем.');
+  if (item.name.toLowerCase() === 'su35 client') throw new Error('Собственный автозапуск StickClient переключается отдельным переключателем.');
   if (!item.editable || item.key !== STARTUP_KEYS[0].key) {
-    throw new Error('Эта запись принадлежит всем пользователям Windows. Для изменения нужны права администратора; SU35 не будет менять её без них.');
+    throw new Error('Эта запись принадлежит всем пользователям Windows. Для изменения нужны права администратора; StickClient не будет менять её без них.');
   }
   const state = readState();
   if (!Array.isArray(state.disabledStartup)) state.disabledStartup = [];
@@ -899,7 +899,7 @@ async function listRunningProcesses() {
 
 async function closeApplicationGracefully(exeName) {
   const cleanName = String(exeName || '').toLowerCase();
-  if (!Object.hasOwn(SAFE_PROCESS_APPS, cleanName)) throw new Error('Это приложение нельзя завершить из SU35.');
+  if (!Object.hasOwn(SAFE_PROCESS_APPS, cleanName)) throw new Error('Это приложение нельзя завершить из StickClient.');
 
   const items = await listRunningProcesses();
   const item = items.find(entry => entry.exeName === cleanName && entry.isRunning);
@@ -1038,7 +1038,7 @@ handle('skin:get', getSelectedSkin);
 handle('skin:list', listSkinLibrary);
 handle('skin:choose', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Добавить скин в библиотеку SU35',
+    title: 'Добавить скин в библиотеку StickClient',
     properties: ['openFile'],
     filters: [{ name: 'Minecraft skin (PNG)', extensions: ['png'] }]
   });
@@ -1074,7 +1074,7 @@ handle('skin:tlauncher-import', async (nickname) => {
   const profileUrl = 'https://auth.tlauncher.org/skin/profile/texture/login/' + encodeURIComponent(clean);
   let skinUrl = '';
   try {
-    const profileResponse = await fetch(profileUrl, { headers: { 'User-Agent': 'SU35-CLIENT/0.2.5' }, signal: AbortSignal.timeout(15000) });
+    const profileResponse = await fetch(profileUrl, { headers: { 'User-Agent': 'StickClient/0.2.5' }, signal: AbortSignal.timeout(15000) });
     if (profileResponse.ok) {
       const profile = await profileResponse.json();
       skinUrl = profile?.SKIN?.url || profile?.skin?.url || '';
@@ -1083,7 +1083,7 @@ handle('skin:tlauncher-import', async (nickname) => {
   if (!skinUrl) skinUrl = 'https://auth.tlauncher.org/skin/fileservice/skins/skin_' + encodeURIComponent(clean) + '.png';
   const parsed = new URL(skinUrl);
   if (parsed.protocol !== 'https:' || parsed.hostname !== 'auth.tlauncher.org') throw new Error('TLauncher вернул неподдерживаемый адрес текстуры.');
-  const response = await fetch(parsed.href, { headers: { 'User-Agent': 'SU35-CLIENT/0.2.5' }, signal: AbortSignal.timeout(20000) });
+  const response = await fetch(parsed.href, { headers: { 'User-Agent': 'StickClient/0.2.5' }, signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error('Скин не найден. Проверь никнейм и убедись, что скин уже установлен в профиле TLauncher.');
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length > 2 * 1024 * 1024) throw new Error('Файл скина слишком большой.');
