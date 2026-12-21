@@ -41,7 +41,7 @@ npm install
 npm run dist:win
 ```
 
-The NSIS installer is written to `dist/StickLauncher-Setup-0.3.3.exe`. It installs per-user by default, offers an install-location picker, creates desktop and Start Menu shortcuts, and starts the app when Setup finishes.
+The NSIS installer is written to `dist/StickLauncher-Setup-0.3.4.exe`. It installs per-user by default, offers an install-location picker, creates desktop and Start Menu shortcuts, and starts the app when Setup finishes.
 
 ## Existing user data
 
