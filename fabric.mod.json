@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "su35client",
+  "id": "stickclient",
   "version": "${version}",
-  "name": "SU35CLIENT",
-  "description": "Official SU35CLIENT Fabric companion mod for YouLauncher Default pack.",
+  "name": "StickClient",
+  "description": "Official StickClient Fabric companion mod for YouLauncher Default pack.",
   "authors": [
     "smerk3r"
   ],
