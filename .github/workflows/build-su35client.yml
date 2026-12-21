@@ -1,4 +1,4 @@
-name: Build SU35CLIENT Fabric 26.4
+name: Build StickClient Fabric 26.4
 
 on:
   push:
@@ -26,26 +26,26 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: Build SU35CLIENT
+      - name: Build StickClient
         run: ./gradlew --no-daemon clean build
       - name: Verify mod JAR
         run: |
-          JAR="build/libs/SU35CLIENT-26.4-Fabric-1.1.0.jar"
+          JAR="build/libs/StickClient-26.4-Fabric-1.1.1.jar"
           test -f "$JAR"
           jar tf "$JAR" | grep -E 'fabric.mod.json|Su35StrikeClient.class'
           unzip -p "$JAR" fabric.mod.json | grep '"minecraft": "~26.4"'
       - name: Upload versioned JAR
         uses: actions/upload-artifact@v4
         with:
-          name: SU35CLIENT-MC-26.4-Fabric
-          path: build/libs/SU35CLIENT-26.4-Fabric-1.1.0.jar
+          name: StickClient-MC-26.4-Fabric
+          path: build/libs/StickClient-26.4-Fabric-1.1.1.jar
           if-no-files-found: error
       - name: Publish GitHub release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0-mc26.4
-          name: SU35CLIENT v1.1.0 — Minecraft 26.4 Fabric
-          files: build/libs/SU35CLIENT-26.4-Fabric-1.1.0.jar
+          tag_name: v1.1.1-mc26.4
+          name: StickClient v1.1.1 — Minecraft 26.4 Fabric
+          files: build/libs/StickClient-26.4-Fabric-1.1.1.jar
           overwrite_files: true
           generate_release_notes: true
