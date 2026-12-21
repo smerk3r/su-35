@@ -1,4 +1,4 @@
-/* Branded SU-35 startup screen */
+/* Branded StickClient startup screen */
 .splash-screen{position:fixed;inset:0;z-index:100;background:#050607;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:splashReveal .65s ease both,splashFade .45s ease 1.45s forwards;pointer-events:none}
 .splash-mark{width:82px;height:82px;border:1px solid rgba(217,163,107,.55);border-radius:24px;display:grid;place-items:center;color:#f0c28f;font-size:30px;font-weight:900;letter-spacing:-2px;background:linear-gradient(145deg,rgba(217,163,107,.16),rgba(217,163,107,.025));box-shadow:0 0 65px rgba(217,163,107,.12),inset 0 0 28px rgba(217,163,107,.06);animation:markRise .7s cubic-bezier(.2,.8,.2,1) both}
 .splash-title{margin-top:22px;font-size:28px;font-weight:900;letter-spacing:7px;color:#f3f3f1}.splash-subtitle{margin-top:8px;font-size:10px;font-weight:700;letter-spacing:5px;color:#a6a09a}
