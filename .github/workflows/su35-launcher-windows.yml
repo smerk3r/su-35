@@ -1,4 +1,4 @@
-name: Build StickClient (Windows)
+name: Build StickLauncher (Windows)
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
           $format = [System.Drawing.StringFormat]::new()
           $format.Alignment = [System.Drawing.StringAlignment]::Center
           $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-          $graphics.DrawString("SC", $font, $brush, [System.Drawing.RectangleF]::new(0, 0, 256, 256), $format)
+          $graphics.DrawString("SL", $font, $brush, [System.Drawing.RectangleF]::new(0, 0, 256, 256), $format)
           $pngStream = [System.IO.MemoryStream]::new()
           $bitmap.Save($pngStream, [System.Drawing.Imaging.ImageFormat]::Png)
           $png = $pngStream.ToArray()
@@ -55,7 +55,7 @@ jobs:
           $writer.Write([UInt32]$png.Length)
           $writer.Write([UInt32]22)
           $writer.Write($png)
-          [IO.File]::WriteAllBytes("launcher/assets/stickclient.ico", $icoStream.ToArray())
+          [IO.File]::WriteAllBytes("launcher/assets/sticklauncher.ico", $icoStream.ToArray())
           $writer.Dispose()
           $icoStream.Dispose()
           $pngStream.Dispose()
