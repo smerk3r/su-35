@@ -2,7 +2,7 @@
 
 StickLauncher is a Windows desktop Minecraft launcher and profile manager. It keeps each build's mods and configuration separate, searches Modrinth, and includes a small, safety-limited Windows app manager.
 
-## Current status — v0.3.3
+## Current status — v0.3.4
 
 Implemented:
 - Dark desktop interface with animated navigation.
