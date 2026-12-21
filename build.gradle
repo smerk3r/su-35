@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
@@ -18,9 +18,8 @@ loom {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 def modVersion = project.version
@@ -35,13 +34,13 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = Integer.parseInt(project.findProperty("java_version") ?: "21")
+    options.release = Integer.parseInt(project.findProperty("java_version") ?: "25")
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "21")
-    targetCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "21")
+    sourceCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "25")
+    targetCompatibility = JavaVersion.toVersion(project.findProperty("java_version") ?: "25")
 }
 
 base {
