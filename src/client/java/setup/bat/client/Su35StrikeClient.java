@@ -33,6 +33,12 @@ import java.util.Properties;
 /** Stickman Client: configurable client HUD and gameplay quality-of-life features. */
 public class Su35StrikeClient implements ClientModInitializer {
     private static KeyMapping openCompanionKey;
+    private static KeyMapping zoomKey;
+    private static boolean zoomActive;
+    private static double smoothFov = -1.0D;
+    private static int normalFov = 70;
+    private static final int ZOOM_FOV = 25;
+    private static final double ZOOM_SMOOTHING = 0.22D;
 
     private static boolean showFps = true;
     private static boolean showCps = true;
@@ -82,6 +88,12 @@ public class Su35StrikeClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
                 KeyMapping.Category.MISC
         ));
+        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.stickmanclient.zoom",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_C,
+                KeyMapping.Category.MISC
+        ));
 
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath("stickmanclient", "stats_hud"),
@@ -89,6 +101,7 @@ public class Su35StrikeClient implements ClientModInitializer {
         );
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.options != null) updateSmoothZoom(client);
             if (client.player == null || client.options == null) {
                 previousLeftDown = false;
                 previousRightDown = false;
@@ -113,6 +126,28 @@ public class Su35StrikeClient implements ClientModInitializer {
         });
     }
 
+
+    /** Smooth hold-to-zoom; restores the user's FOV after releasing the key. */
+    private static void updateSmoothZoom(Minecraft client) {
+        boolean pressed = zoomKey != null && zoomKey.isDown();
+        int currentFov = client.options.fov().get();
+        if (pressed && !zoomActive) {
+            normalFov = currentFov;
+            smoothFov = currentFov;
+            zoomActive = true;
+        } else if (!pressed && zoomActive) {
+            zoomActive = false;
+        }
+        if (zoomActive || smoothFov >= 0.0D) {
+            double target = zoomActive ? Math.min(normalFov, ZOOM_FOV) : normalFov;
+            smoothFov += (target - smoothFov) * ZOOM_SMOOTHING;
+            if (Math.abs(target - smoothFov) < 0.35D) {
+                smoothFov = target;
+                if (!zoomActive) smoothFov = -1.0D;
+            }
+            client.options.fov().set((int) Math.round(smoothFov));
+        }
+    }
 
     private static void updateAtmosphere(Minecraft client) {
         if (atmosphere == Atmosphere.OFF || client.level == null || client.player == null) return;
