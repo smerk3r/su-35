@@ -39,7 +39,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: StickmanClient-MC-1.21.11-Fabric
-          path: build/libs/StickmanClient-1.21.11-Fabric-1.1.2.jar
+          path: build/libs/StickmanClient-1.21.11-Fabric-1.1.3.jar
           if-no-files-found: error
       - name: Publish GitHub release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/mc-1.21.11'
@@ -47,6 +47,6 @@ jobs:
         with:
           tag_name: v1.1.3-mc1.21.11
           name: Stickman Client v1.1.3 — Minecraft 1.21.11 Fabric
-          files: build/libs/StickmanClient-1.21.11-Fabric-1.1.2.jar
+          files: build/libs/StickmanClient-1.21.11-Fabric-1.1.3.jar
           overwrite_files: true
           generate_release_notes: true
