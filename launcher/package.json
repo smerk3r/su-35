@@ -1,6 +1,6 @@
 {
   "name": "sticklauncher",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "StickLauncher — Minecraft launcher and mod manager",
   "main": "src/main.js",
   "author": "smerk3r",
@@ -28,7 +28,9 @@
       "package.json"
     ],
     "win": {
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "icon": "assets/sticklauncher.ico",
       "artifactName": "StickLauncher-Setup-${version}.${ext}"
     },
