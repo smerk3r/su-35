@@ -17,6 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.core.particles.ParticleTypes;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.world.entity.EquipmentSlot;
 
 import java.io.IOException;
@@ -28,7 +30,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Properties;
 
-/** SU35 CLIENT: configurable client HUD and gameplay quality-of-life features. */
+/** Stickman Client: configurable client HUD and gameplay quality-of-life features. */
 public class Su35StrikeClient implements ClientModInitializer {
     private static KeyMapping openCompanionKey;
 
@@ -46,6 +48,10 @@ public class Su35StrikeClient implements ClientModInitializer {
     private static int inventoryRefreshTicks;
     private static int totemCount, gappleCount, potionCount, pearlCount;
 
+    private enum Atmosphere { OFF, SNOW, SUMMER, ASH }
+    private static Atmosphere atmosphere = Atmosphere.OFF;
+    private static int atmosphereTicks;
+
     private static int fpsX = 8, fpsY = 8;
     private static int cpsX = 8, cpsY = 31;
     private static int armorX = 8, armorY = 54;
@@ -60,7 +66,7 @@ public class Su35StrikeClient implements ClientModInitializer {
     private static boolean previousRightDown;
     private static final Deque<Long> leftClicks = new ArrayDeque<>();
     private static final Deque<Long> rightClicks = new ArrayDeque<>();
-    private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("su35client.properties");
+    private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("stickmanclient.properties");
 
     @Override
     public void onInitializeClient() {
@@ -71,14 +77,14 @@ public class Su35StrikeClient implements ClientModInitializer {
         });
 
         openCompanionKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.su35client.companion",
+                "key.stickmanclient.companion",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
                 KeyMapping.Category.MISC
         ));
 
         HudElementRegistry.addLast(
-                Identifier.fromNamespaceAndPath("su35client", "stats_hud"),
+                Identifier.fromNamespaceAndPath("stickmanclient", "stats_hud"),
                 (graphics, deltaTracker) -> renderHud(graphics, false)
         );
 
@@ -99,11 +105,76 @@ public class Su35StrikeClient implements ClientModInitializer {
             }
 
             updateClickCounters(client);
+            updateAtmosphere(client);
             if (++inventoryRefreshTicks >= 10) {
                 inventoryRefreshTicks = 0;
                 refreshInventoryCounters(client);
             }
         });
+    }
+
+
+    private static void updateAtmosphere(Minecraft client) {
+        if (atmosphere == Atmosphere.OFF || client.level == null || client.player == null) return;
+        if (++atmosphereTicks % 2 != 0) return;
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double x = client.player.getX() + random.nextDouble(-9.0, 9.0);
+        double y = client.player.getY() + random.nextDouble(4.0, 10.0);
+        double z = client.player.getZ() + random.nextDouble(-9.0, 9.0);
+        switch (atmosphere) {
+            case SNOW -> client.level.addParticle(ParticleTypes.SNOWFLAKE, x, y, z,
+                    random.nextDouble(-0.012, 0.012), -0.035, random.nextDouble(-0.012, 0.012));
+            case ASH -> {
+                client.level.addParticle(ParticleTypes.ASH, x, y, z,
+                        random.nextDouble(-0.018, 0.018), random.nextDouble(-0.012, 0.006),
+                        random.nextDouble(-0.018, 0.018));
+                if (random.nextInt(5) == 0) client.level.addParticle(ParticleTypes.FLAME, x, y, z, 0.0, 0.025, 0.0);
+            }
+            case SUMMER, OFF -> { }
+        }
+    }
+
+    private static void renderAtmosphere(GuiGraphics graphics) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.options == null || atmosphere == Atmosphere.OFF) return;
+        int w = client.getWindow().getGuiScaledWidth();
+        int h = client.getWindow().getGuiScaledHeight();
+        switch (atmosphere) {
+            case SNOW -> {
+                graphics.fill(0, 0, w, 5, 0x55EAF7FF);
+                graphics.fill(0, h - 7, w, h, 0x66EAF7FF);
+                graphics.fill(0, 0, 5, h, 0x44EAF7FF);
+                graphics.fill(w - 5, 0, w, h, 0x44EAF7FF);
+                for (int i = 0; i < 34; i++) {
+                    int x = Math.floorMod(i * 83 + 17, Math.max(1, w));
+                    int y = Math.floorMod(i * 47 + 11, Math.max(1, h));
+                    int size = 1 + (i % 3);
+                    graphics.fill(x, y, x + size, y + size, 0xA6FFFFFF);
+                }
+            }
+            case SUMMER -> {
+                graphics.fill(0, 0, w, h, 0x16FFD45C);
+                int sx = w - 54, sy = 42;
+                graphics.fill(sx - 22, sy - 22, sx + 22, sy + 22, 0x18FFE58A);
+                graphics.fill(sx - 14, sy - 14, sx + 14, sy + 14, 0x30FFE58A);
+                graphics.fill(sx - 7, sy - 7, sx + 7, sy + 7, 0x66FFF0B0);
+            }
+            case ASH -> {
+                graphics.fill(0, 0, w, h, 0x20A83212);
+                for (int i = 0; i < 27; i++) {
+                    int x = Math.floorMod(i * 67 + 29, Math.max(1, w));
+                    int y = Math.floorMod(i * 53 + atmosphereTicks * (1 + i % 2), Math.max(1, h));
+                    graphics.fill(x, y, x + 2, y + 2, (i % 3 == 0) ? 0xB8FF9A55 : 0x889A9690);
+                }
+            }
+            case OFF -> { }
+        }
+    }
+
+    private static void cycleAtmosphere() {
+        atmosphere = Atmosphere.values()[(atmosphere.ordinal() + 1) % Atmosphere.values().length];
+        atmosphereTicks = 0;
+        saveConfig();
     }
 
     private static void setFpsBoost(boolean enabled) {
@@ -188,6 +259,7 @@ public class Su35StrikeClient implements ClientModInitializer {
     private static void renderHud(GuiGraphics graphics, boolean preview) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.options == null) return;
+        renderAtmosphere(graphics);
         if (!preview && client.options.hideGui) return;
 
         long now = System.currentTimeMillis();
@@ -278,6 +350,7 @@ public class Su35StrikeClient implements ClientModInitializer {
         p.setProperty("noHurtCam", Boolean.toString(noHurtCam));
         p.setProperty("showInventoryHud", Boolean.toString(showInventoryHud));
         p.setProperty("sprintCam", Boolean.toString(sprintCam));
+        p.setProperty("atmosphere", atmosphere.name());
         p.setProperty("inventoryX", Integer.toString(inventoryX)); p.setProperty("inventoryY", Integer.toString(inventoryY));
         p.setProperty("fpsX", Integer.toString(fpsX)); p.setProperty("fpsY", Integer.toString(fpsY));
         p.setProperty("cpsX", Integer.toString(cpsX)); p.setProperty("cpsY", Integer.toString(cpsY));
@@ -287,17 +360,18 @@ public class Su35StrikeClient implements ClientModInitializer {
         try {
             Files.createDirectories(CONFIG.getParent());
             try (OutputStream out = Files.newOutputStream(CONFIG)) {
-                p.store(out, "SU35 CLIENT settings");
+                p.store(out, "Stickman Client settings");
             }
         } catch (IOException e) {
-            System.err.println("[SU35 CLIENT] Could not save config: " + e.getMessage());
+            System.err.println("[Stickman Client] Could not save config: " + e.getMessage());
         }
     }
 
     private static void loadConfig() {
-        if (!Files.exists(CONFIG)) return;
+        Path source = Files.exists(CONFIG) ? CONFIG : FabricLoader.getInstance().getConfigDir().resolve("su35client.properties");
+        if (!Files.exists(source)) return;
         Properties p = new Properties();
-        try (InputStream in = Files.newInputStream(CONFIG)) {
+        try (InputStream in = Files.newInputStream(source)) {
             p.load(in);
             showFps = Boolean.parseBoolean(p.getProperty("showFps", "true"));
             showCps = Boolean.parseBoolean(p.getProperty("showCps", "true"));
@@ -308,6 +382,8 @@ public class Su35StrikeClient implements ClientModInitializer {
             noHurtCam = Boolean.parseBoolean(p.getProperty("noHurtCam", "false"));
             showInventoryHud = Boolean.parseBoolean(p.getProperty("showInventoryHud", "true"));
             sprintCam = Boolean.parseBoolean(p.getProperty("sprintCam", "true"));
+            try { atmosphere = Atmosphere.valueOf(p.getProperty("atmosphere", "OFF")); }
+            catch (IllegalArgumentException ignored) { atmosphere = Atmosphere.OFF; }
             inventoryX = integer(p, "inventoryX", 8); inventoryY = integer(p, "inventoryY", 205);
             fpsX = integer(p, "fpsX", 8); fpsY = integer(p, "fpsY", 8);
             cpsX = integer(p, "cpsX", 8); cpsY = integer(p, "cpsY", 31);
@@ -315,7 +391,7 @@ public class Su35StrikeClient implements ClientModInitializer {
             keysX = integer(p, "keysX", 8); keysY = integer(p, "keysY", 112);
             coordsX = integer(p, "coordsX", 8); coordsY = integer(p, "coordsY", 180);
         } catch (IOException e) {
-            System.err.println("[SU35 CLIENT] Could not load config: " + e.getMessage());
+            System.err.println("[Stickman Client] Could not load config: " + e.getMessage());
         }
     }
 
@@ -324,12 +400,19 @@ public class Su35StrikeClient implements ClientModInitializer {
         catch (NumberFormatException ignored) { return fallback; }
     }
 
+    private static Component atmosphereText() {
+        String label = switch (atmosphere) {
+            case OFF -> "ВЫКЛ"; case SNOW -> "СНЕГ"; case SUMMER -> "ЛЕТО"; case ASH -> "ПЕПЕЛ";
+        };
+        return Component.literal("Атмосфера: " + label + "  •  нажми, чтобы сменить");
+    }
+
     private static Component toggleText(String name, boolean enabled) {
         return Component.literal(name + ": " + (enabled ? "§aВКЛ" : "§cВЫКЛ"));
     }
 
     private static final class CompanionScreen extends Screen {
-        private CompanionScreen() { super(Component.literal("SU35 CLIENT")); }
+        private CompanionScreen() { super(Component.literal("Stickman Client")); }
 
         @Override
         protected void init() {
@@ -382,8 +465,11 @@ public class Su35StrikeClient implements ClientModInitializer {
                     Component.literal("✥  Редактор HUD"), b -> Minecraft.getInstance().setScreen(new HudEditorScreen()))
                     .bounds(left, y + 144, 290, 24).build());
             addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    atmosphereText(), b -> { cycleAtmosphere(); b.setMessage(atmosphereText()); })
+                    .bounds(left, y + 174, 290, 22).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
                     Component.literal("Закрыть"), b -> onClose())
-                    .bounds(center - 60, y + 176, 120, 22).build());
+                    .bounds(center - 60, y + 202, 120, 22).build());
         }
 
         @Override
@@ -391,9 +477,9 @@ public class Su35StrikeClient implements ClientModInitializer {
             renderBackground(graphics, mouseX, mouseY, partialTick);
             graphics.fill(0, 0, width, height, 0xB9080A0D);
             int center = width / 2;
-            graphics.fill(center - 160, height / 2 - 108, center + 160, height / 2 + 212, 0xF011151A);
-            graphics.renderOutline(center - 160, height / 2 - 108, 320, 320, 0xFFD9A36B);
-            graphics.drawCenteredString(font, Component.literal("SU35 CLIENT"), center, height / 2 - 91, 0xFFF0C28F);
+            graphics.fill(center - 160, height / 2 - 108, center + 160, height / 2 + 238, 0xF011151A);
+            graphics.renderOutline(center - 160, height / 2 - 108, 320, 346, 0xFFD9A36B);
+            graphics.drawCenteredString(font, Component.literal("Stickman Client"), center, height / 2 - 91, 0xFFF0C28F);
             graphics.drawCenteredString(font, Component.literal("Right Shift  •  Client settings"), center, height / 2 - 76, 0xFFB8C0C8);
             super.render(graphics, mouseX, mouseY, partialTick);
         }
