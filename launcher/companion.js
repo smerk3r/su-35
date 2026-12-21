@@ -11,7 +11,7 @@ async function refresh(){
     $('#pid').textContent=d.running.length?d.running.map(x=>'PID '+x.pid).join(' · '):'Ожидание запуска Minecraft';
     $('#screen-count').textContent=d.screenshots.length;
     $('#log-view').textContent=d.logs.map(x=>'===== '+x.name+' =====\n'+(x.content||'Журнал пока пуст')).join('\n\n');
-    $('#console-view').textContent='SU35 Companion · обновлено '+new Date().toLocaleTimeString()+'\nСборка: '+(d.build?.name||'—')+'\nПроцессов Minecraft: '+d.running.length+'\nСкриншоты: '+d.screenshots.length+'\nПапка логов: '+d.logsDir;
+    $('#console-view').textContent='StickClient Companion · обновлено '+new Date().toLocaleTimeString()+'\nСборка: '+(d.build?.name||'—')+'\nПроцессов Minecraft: '+d.running.length+'\nСкриншоты: '+d.screenshots.length+'\nПапка логов: '+d.logsDir;
     $('#screen-list').innerHTML=d.screenshots.length?d.screenshots.map(x=>'<div class="screen"><b>'+escapeHtml(x.name)+'</b><small>'+new Date(x.modifiedAt).toLocaleString()+' · '+bytes(x.size)+'</small></div>').join(''):'<p>Пока нет скриншотов. Сделай снимок клавишей F2 в Minecraft.</p>';
   }catch(e){$('#console-view').textContent='Ошибка: '+e.message}
 }
