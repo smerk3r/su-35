@@ -45,7 +45,7 @@ function defaults() {
       autoCloseApps: []
     },
     selectedBuildId: 'default',
-    builds: [{ id: 'default', name: 'Default', version: '1.21.11', loader: 'Fabric', createdAt: new Date().toISOString() }]
+    builds: [{ id: 'default', name: 'Stickman', version: '1.21.11', loader: 'Fabric', avatarPreset: 'stickman', createdAt: new Date().toISOString() }]
   };
 }
 
@@ -111,6 +111,7 @@ function readState() {
       builds: Array.isArray(saved.builds) && saved.builds.length ? saved.builds : state.builds
     };
   } catch { /* first launch or invalid config: use defaults */ }
+  for (const build of state.builds) { if (build.id === 'default' && build.name === 'Default') build.name = 'Stickman'; if (!build.avatarPreset && !build.avatarFile) build.avatarPreset = 'stickman'; }
   if (!state.builds.some(b => b.id === state.selectedBuildId)) state.selectedBuildId = state.builds[0].id;
   ensureLayout(state);
   fs.writeFileSync(p.config, JSON.stringify(state, null, 2), 'utf8');
@@ -127,6 +128,14 @@ function writeState(state) {
 
 function selectedBuild(state) {
   return state.builds.find(b => b.id === state.selectedBuildId) || state.builds[0];
+}
+
+function buildAvatarDataUrl(build) {
+  if (!build?.avatarFile) return null;
+  const ext = path.extname(build.avatarFile).toLowerCase();
+  const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }[ext];
+  const file = path.join(instancePath(build.id), 'avatar' + ext);
+  return mime && fs.existsSync(file) ? 'data:' + mime + ';base64,' + fs.readFileSync(file).toString('base64') : null;
 }
 
 function assetFolder(kind) {
@@ -252,6 +261,7 @@ handle('state:get', () => {
   const currentBuild = instancePath(state.selectedBuildId);
   return {
     ...state,
+    builds: state.builds.map(build => ({ ...build, avatarDataUrl: buildAvatarDataUrl(build) })),
     appVersion: app.getVersion(),
     settings: { ...state.settings, startWithWindows: Boolean(app.getLoginItemSettings().openAtLogin) },
     ownAutostart: Boolean(app.getLoginItemSettings().openAtLogin),
@@ -317,7 +327,7 @@ handle('build:create', async (name) => {
       || manifest.versions.find(version => version.type === 'release');
     if (latestRelease?.id) initialVersion = latestRelease.id;
   } catch { /* use the known-compatible default when Mojang is unreachable */ }
-  const build = { id, name: clean, version: initialVersion, loader: 'Fabric', createdAt: new Date().toISOString() };
+  const build = { id, name: clean, version: initialVersion, loader: 'Fabric', avatarPreset: 'stickman', createdAt: new Date().toISOString() };
   state.builds.push(build);
   state.selectedBuildId = id;
   writeState(state);
@@ -347,6 +357,33 @@ handle('build:rename', ({ id, name }) => {
   build.name = clean;
   writeState(state);
   return build;
+});
+
+handle('build:avatar-preset', ({ id, preset }) => {
+  const allowed = ['stickman', 'diamond', 'forest', 'nether', 'ocean', 'redstone'];
+  if (!allowed.includes(preset)) throw new Error('Неизвестная аватарка.');
+  const state = readState();
+  const build = state.builds.find(item => item.id === id);
+  if (!build) throw new Error('Сборка не найдена.');
+  if (build.avatarFile) { const old = path.join(instancePath(id), 'avatar' + path.extname(build.avatarFile).toLowerCase()); if (fs.existsSync(old)) fs.unlinkSync(old); }
+  build.avatarFile = null; build.avatarPreset = preset; writeState(state); return build;
+});
+
+handle('build:avatar-file', async (id) => {
+  const state = readState();
+  const build = state.builds.find(item => item.id === id);
+  if (!build) throw new Error('Сборка не найдена.');
+  const result = await dialog.showOpenDialog(mainWindow, { title: 'Выбери аватарку сборки', properties: ['openFile'], filters: [{ name: 'Изображения', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const source = result.filePaths[0];
+  if (fs.statSync(source).size > 5 * 1024 * 1024) throw new Error('Изображение должно быть не больше 5 МБ.');
+  const ext = path.extname(source).toLowerCase();
+  if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) throw new Error('Поддерживаются PNG, JPG и WEBP.');
+  const dir = instancePath(id); fs.mkdirSync(dir, { recursive: true });
+  for (const e of ['.png', '.jpg', '.jpeg', '.webp']) { const old = path.join(dir, 'avatar' + e); if (fs.existsSync(old)) fs.unlinkSync(old); }
+  fs.copyFileSync(source, path.join(dir, 'avatar' + ext));
+  build.avatarFile = 'avatar' + ext; build.avatarPreset = null; writeState(state);
+  return { ...build, avatarDataUrl: buildAvatarDataUrl(build) };
 });
 
 handle('build:delete', (id) => {
@@ -583,7 +620,7 @@ handle('assets:delete', ({ id, kind, storedName } = {}) => {
 });
 
 handle('assets:open-folder', async ({ id, kind } = {}) => {
-  const dir = path.join(instancePath(id), assetFolder(kind));
+  const dir = kind === 'mod' ? path.join(instancePath(id), 'mods') : path.join(instancePath(id), assetFolder(kind));
   fs.mkdirSync(dir, { recursive: true });
   const error = await shell.openPath(dir);
   if (error) throw new Error(error);
